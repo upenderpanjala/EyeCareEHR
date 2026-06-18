@@ -1,0 +1,10 @@
+obj/
+bin/
+.vs/
+*.user
+appsettings.Development.json
+appsettings.Production.json
+logs/
+*.log
+.env
+docker/ssl/
