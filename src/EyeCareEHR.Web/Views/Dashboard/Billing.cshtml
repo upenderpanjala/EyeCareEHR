@@ -1,0 +1,47 @@
+@model EyeCareEHR.Web.Controllers.BillingDashVm
+@{ ViewData["Title"] = "Billing Dashboard"; }
+
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px">
+  @foreach(var k in new[]{
+    ("$"+Model.CollectedToday.ToString("N0"),  "Collected Today",  "#16a34a"),
+    (Model.DraftClaims.ToString(),             "Draft Claims",     "#F68026"),
+    (Model.SubmittedClaims.ToString(),         "Submitted",        "#0284c7"),
+    (Model.DeniedClaims.ToString(),            "Denied",           "#dc2626"),
+    ("$"+Model.TotalARBalance.ToString("N0"), "A/R Balance",      "#004B8E"),
+  }){
+    <div class="ec-kpi text-center py-3" style="border-top:3px solid @k.Item3">
+      <div style="font-size:26px;font-weight:800;color:@k.Item3">@k.Item1</div>
+      <div style="font-size:11px;color:#6b7280;margin-top:3px">@k.Item2</div>
+    </div>
+  }
+</div>
+
+<div class="row g-3">
+  <div class="col-md-3">
+    <div class="ec-card">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-bolt"></i>Quick Actions</h2></div>
+      <div class="ec-card-body d-flex flex-column gap-2" style="padding:12px">
+        <a href="/Billing/Claims" class="btn btn-ec-primary btn-sm"><i class="ti ti-receipt-2 me-1"></i>All Claims</a>
+        <a href="/Billing/Claims?status=Draft" class="btn btn-ec-outline btn-sm"><i class="ti ti-pencil me-1"></i>Draft Claims</a>
+        <a href="/Billing/Claims?status=Denied" class="btn btn-ec-outline btn-sm" style="color:#dc2626;border-color:#dc2626"><i class="ti ti-x me-1"></i>Denied Claims</a>
+        <a href="/Billing/AgingReport" class="btn btn-ec-outline btn-sm"><i class="ti ti-chart-bar me-1"></i>A/R Aging Report</a>
+        <a href="/RCM/PriorAuths" class="btn btn-ec-outline btn-sm"><i class="ti ti-license me-1"></i>Prior Auths</a>
+        <a href="/Patient" class="btn btn-ec-outline btn-sm"><i class="ti ti-users me-1"></i>Patient Search</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-9">
+    <div class="ec-card">
+      <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-receipt-2"></i>Recent Claims</h2>
+        <a href="/Billing/Claims" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff">View All</a>
+      </div>
+      <div class="ec-card-body p-0">
+        <div class="text-center text-muted py-5" style="font-size:12px">
+          <i class="ti ti-receipt-2" style="font-size:40px;opacity:.3;display:block;margin-bottom:8px"></i>
+          Select a patient from <a href="/Patient" style="color:#004B8E;font-weight:700">Patient Selection</a> or view <a href="/Billing/Claims" style="color:#004B8E;font-weight:700">all claims</a>.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

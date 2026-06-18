@@ -1,0 +1,44 @@
+@model EyeCareEHR.Core.Entities.RetinalImage
+@{ ViewData["Title"] = "Image Viewer";
+    var imgPatId = Context.Request.Query["patientId"].ToString();
+    ViewData["HeaderActions"] = string.IsNullOrEmpty(imgPatId)
+        ? "<a href='/Imaging' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Imaging</a>"
+        : $"<a href='/PatientDashboard/Index/{imgPatId}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient</a><a href='/Imaging?patientId={imgPatId}' class='btn btn-ec-outline btn-sm'><i class='ti ti-photo me-1'></i>All Images</a>"; }
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="ec-card">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-photo"></i>@Model.ImageType — @Model.Eye — @Model.CapturedAt.ToString("MM/dd/yyyy")</h2>
+        <div class="d-flex gap-2">
+          @if(!Model.IsReviewed){<button class="btn btn-ec-primary btn-sm" onclick="markReviewed('@Model.Id')"><i class="ti ti-check me-1"></i>Mark Reviewed</button>}
+          <button class="btn btn-ec-outline btn-sm" onclick="triggerAI('@Model.Id')"><i class="ti ti-robot me-1"></i>AI Analysis</button>
+        </div>
+      </div>
+      <div class="ec-card-body text-center" style="background:#000;min-height:400px;display:flex;align-items:center;justify-content:center">
+        <div style="color:rgba(255,255,255,.3)"><i class="ti ti-photo" style="font-size:80px"></i><p class="mt-2" style="color:rgba(255,255,255,.5)">@Model.StoragePath</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title">Details</h2></div><div class="ec-card-body" style="font-size:12px">
+      <div class="mb-2"><strong>Patient:</strong> @Model.Patient?.FullName</div>
+      <div class="mb-2"><strong>Equipment:</strong> @Model.DeviceModel</div>
+      <div class="mb-2"><strong>Captured:</strong> @Model.CapturedAt.ToString("MM/dd/yyyy HH:mm")</div>
+      <div class="mb-2"><strong>By:</strong> @Model.CapturedBy</div>
+      @if(Model.IsReviewed){<div class="mb-2"><span class="ec-badge ec-badge-success">Reviewed by @Model.ReviewedBy on @Model.ReviewedAt?.ToString("MM/dd/yyyy")</span></div>}
+    </div></div>
+    @if(Model.AIAnalysisPerformed){
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-robot"></i>AI Analysis</h2></div><div class="ec-card-body" style="font-size:12px">
+      <p>@Model.AIFindings</p>
+      @if(Model.AIDiseaseDetected!=null){<p class="text-danger fw-bold">Disease Detected: @Model.AIDiseaseDetected</p>}
+      @if(Model.AIConfidenceScore.HasValue){<p>Confidence: @Model.AIConfidenceScore?.ToString("P0")</p>}
+    </div></div>}
+    <div class="ec-card mt-3"><div class="ec-card-header"><h2 class="ec-card-title">Interpretation</h2></div><div class="ec-card-body">
+      <textarea class="form-control form-control-sm" rows="4">@Model.Interpretation</textarea>
+      <button class="btn btn-ec-primary btn-sm mt-2 w-100">Save Interpretation</button>
+    </div></div>
+  </div>
+</div>
+<script>
+async function markReviewed(id){await fetch('/Imaging/MarkReviewed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageId:id})});location.reload();}
+async function triggerAI(id){await fetch('/Imaging/TriggerAI',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageId:id})});location.reload();}
+</script>

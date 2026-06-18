@@ -1,0 +1,123 @@
+@model List<EyeCareEHR.Core.Entities.SecureMessage>
+@{
+    ViewData["Title"] = "Secure Patient Messages";
+    var ptId = Context.Request.Query["patientId"].ToString();
+    var pt   = ViewBag.Patient as EyeCareEHR.Core.Entities.Patient;
+    ViewData["HeaderActions"] = string.IsNullOrEmpty(ptId)
+        ? "<a href='/Portal/PendingRequests' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Portal</a>"
+        : $"<a href='/PatientDashboard/Index/{ptId}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient</a>";
+}
+
+<div class="row g-3">
+  <!-- Message list -->
+  <div class="col-md-5">
+    <div class="ec-card h-100">
+      <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-messages"></i>Messages @(pt!=null?$"— {pt.FullName}":"")</h2>
+        <span class="ec-badge ec-badge-danger">@Model.Count(m=>m.Status=="Unread") Unread</span>
+      </div>
+      <div class="ec-card-body p-0">
+        @foreach(var m in Model.OrderByDescending(x=>x.CreatedAt))
+        {
+          <div class="msg-item @(m.Status=="Unread"?"msg-unread":"")" onclick="openMsg('@m.Id')" id="msgItem-@m.Id"
+               style="padding:12px 14px;border-bottom:1px solid #e5e7eb;cursor:pointer;@(m.Status=="Unread"?"background:#eff6ff;border-left:3px solid #004B8E":"")"
+               onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='@(m.Status=="Unread"?"#eff6ff":"")'">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px">
+              <div style="font-weight:700;font-size:12px;color:#1f2937">
+                @(m.Direction=="PatientToProvider"?(m.Patient?.FullName??m.PatientId.ToString()):"Provider")
+              </div>
+              <div style="display:flex;gap:4px;align-items:center">
+                @if(m.IsUrgent){<span style="background:#dc2626;color:#fff;border-radius:3px;padding:0 5px;font-size:9px;font-weight:700">URGENT</span>}
+                @if(m.Status=="Unread"){<span style="width:8px;height:8px;background:#004B8E;border-radius:50%;display:inline-block"></span>}
+                <span style="font-size:10px;color:#9ca3af">@m.CreatedAt.ToString("MM/dd HH:mm")</span>
+              </div>
+            </div>
+            <div style="font-weight:600;font-size:11px;color:#374151;margin-bottom:2px">@m.Subject</div>
+            <div style="font-size:11px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">
+              @(m.Body.Length>80?m.Body.Substring(0,80)+"...":m.Body)
+            </div>
+          </div>
+        }
+        @if(!Model.Any()){
+          <div style="text-align:center;padding:40px;color:#9ca3af">
+            <i class="ti ti-messages" style="font-size:40px;opacity:.3;display:block;margin-bottom:8px"></i>No messages.
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Message detail + reply -->
+  <div class="col-md-7">
+    <div class="ec-card h-100">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-message-circle"></i>Message Detail</h2></div>
+      <div class="ec-card-body" id="msgDetail" style="padding:20px">
+        <div style="text-align:center;color:#9ca3af;padding:40px 0">
+          <i class="ti ti-message-circle" style="font-size:40px;opacity:.3;display:block;margin-bottom:8px"></i>
+          Select a message to read it.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+const messages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(m=>new{
+    id = m.Id.ToString(),
+    subject = m.Subject,
+    body = m.Body,
+    from = m.Direction=="PatientToProvider"?(m.Patient?.FullName??m.PatientId.ToString()):"Provider",
+    direction = m.Direction,
+    isUrgent = m.IsUrgent,
+    status = m.Status,
+    patientId = m.PatientId.ToString(),
+    date = m.CreatedAt.ToString("MMM d, yyyy h:mm tt")
+})));
+
+const csrf = ()=>document.querySelector('[name=__RequestVerificationToken]')?.value||'';
+
+function openMsg(id){
+  const m = messages.find(x=>x.id===id);
+  if(!m) return;
+  const detail = document.getElementById('msgDetail');
+  detail.innerHTML = `
+    <div style="border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <strong style="font-size:14px">${m.subject}</strong>
+        ${m.isUrgent?'<span style="background:#dc2626;color:#fff;border-radius:3px;padding:0 7px;font-size:10px;font-weight:700">URGENT</span>':''}
+      </div>
+      <div style="font-size:11px;color:#6b7280"><strong>From:</strong> ${m.from} &bull; ${m.date}</div>
+    </div>
+    <div style="font-size:13px;line-height:1.7;white-space:pre-wrap;margin-bottom:20px">${m.body}</div>
+    <div style="border-top:1px solid #e5e7eb;padding-top:14px">
+      <div style="font-weight:700;font-size:12px;margin-bottom:8px">Reply</div>
+      <textarea id="replyText" class="form-control form-control-sm" rows="4" placeholder="Type your reply..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-ec-primary btn-sm" onclick="sendReply('${m.patientId}','${m.subject}')"><i class="ti ti-send me-1"></i>Send Reply</button>
+        <button class="btn btn-ec-outline btn-sm" onclick="detail.innerHTML='<div style=text-align:center;color:#9ca3af;padding:40px>Select a message</div>'">Close</button>
+      </div>
+    </div>`;
+
+  // Mark as read
+  if(m.status==='Unread'){
+    fetch('/Portal/MarkRead',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':csrf()},body:JSON.stringify({id})});
+    const item=document.getElementById('msgItem-'+id);
+    if(item){item.style.background='';item.style.borderLeft='';const dot=item.querySelector('span[style*="border-radius:50%"]');if(dot)dot.remove();}
+    m.status='Read';
+  }
+}
+
+async function sendReply(patientId, origSubject){
+  const body = document.getElementById('replyText').value.trim();
+  if(!body){alert('Please type a reply first.');return;}
+  const r = await fetch('/Portal/Reply',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':csrf()},
+    body:JSON.stringify({patientId, subject:'Re: '+origSubject, body})});
+  const d = await r.json();
+  if(d.success){ document.getElementById('replyText').value=''; alert('Reply sent successfully.'); }
+  else alert('Error sending reply.');
+}
+</script>
+}

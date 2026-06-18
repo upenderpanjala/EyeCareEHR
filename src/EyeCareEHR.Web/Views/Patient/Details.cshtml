@@ -1,0 +1,46 @@
+@model EyeCareEHR.Core.Entities.Patient
+@{
+    ViewData["Title"] = Model.FullName;
+    ViewData["HeaderActions"] = $"<a href='/PatientDashboard/Index/{Model.Id}' class='btn btn-ec-primary btn-sm'><i class='ti ti-layout-dashboard me-1'></i>Dashboard</a><a href='/Patient/Edit/{Model.Id}' class='btn btn-ec-outline btn-sm'><i class='ti ti-pencil me-1'></i>Edit Patient</a><a href='/Patient' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>All Patients</a>";
+}
+<div class="ec-patient-header mb-3">
+  <div class="d-flex align-items-center gap-3">
+    <div style="width:54px;height:54px;border-radius:50%;background:#004B8E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex-shrink:0">@Model.FirstName.FirstOrDefault()@Model.LastName.FirstOrDefault()</div>
+    <div>
+      <h4 class="mb-0 fw-bold">@Model.FullName</h4>
+      <div class="text-muted" style="font-size:12px">MRN: <strong>@Model.MRN</strong> &bull; DOB: @Model.DateOfBirth.ToString("MM/dd/yyyy") &bull; Age: @Model.Age &bull; @Model.Gender &bull; @Model.Phone</div>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+      <a href="/PatientDashboard/Index/@Model.Id" class="btn btn-ec-outline btn-sm"><i class="ti ti-layout-dashboard me-1"></i>Dashboard</a>
+      <a href="/Patient/Edit/@Model.Id" class="btn btn-ec-outline btn-sm"><i class="ti ti-edit me-1"></i>Edit</a>
+      <a href="/Exam/SingleScreen?patientId=@Model.Id&appointmentId=@Guid.Empty" class="btn btn-ec-primary btn-sm"><i class="ti ti-stethoscope me-1"></i>New Visit</a>
+      <a href="/Appointment/Create?patientId=@Model.Id" class="btn btn-ec-accent btn-sm"><i class="ti ti-calendar-plus me-1"></i>Schedule</a>
+    </div>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-insurance"></i>Insurance</h2></div><div class="ec-card-body p-0">
+      <table class="ec-table"><thead><tr><th>Type</th><th>Payer</th><th>Member ID</th></tr></thead><tbody>
+      @foreach(var i in Model.Insurances){<tr><td>@i.InsuranceType</td><td>@i.InsurancePlan?.PayerName</td><td>@i.MemberId</td></tr>}
+      @if(!Model.Insurances.Any()){<tr><td colspan="3" class="text-center text-muted py-3">None on file</td></tr>}
+      </tbody></table></div></div>
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-alert-triangle"></i>Allergies</h2></div><div class="ec-card-body p-0">
+      <table class="ec-table"><thead><tr><th>Allergen</th><th>Severity</th><th>Reaction</th></tr></thead><tbody>
+      @foreach(var a in Model.Allergies){<tr><td>@a.Allergen</td><td>@a.Severity</td><td>@a.Reaction</td></tr>}
+      @if(!Model.Allergies.Any()){<tr><td colspan="3" class="text-center text-muted py-3">NKDA</td></tr>}
+      </tbody></table></div></div>
+  </div>
+  <div class="col-md-8">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-pill"></i>Active Medications</h2></div><div class="ec-card-body p-0">
+      <table class="ec-table"><thead><tr><th>Medication</th><th>Dosage</th><th>Instructions</th><th>Eye</th><th>Status</th></tr></thead><tbody>
+      @foreach(var m in Model.Medications.Where(m=>m.Status=="Active")){<tr><td>@m.MedicationName</td><td>@m.Dosage</td><td>@m.Instructions</td><td>@m.Eye</td><td><span class="ec-badge ec-badge-success">@m.Status</span></td></tr>}
+      @if(!Model.Medications.Any(m=>m.Status=="Active")){<tr><td colspan="5" class="text-center text-muted py-3">No active medications</td></tr>}
+      </tbody></table></div></div>
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-stethoscope"></i>Problem List</h2></div><div class="ec-card-body p-0">
+      <table class="ec-table"><thead><tr><th>ICD-10</th><th>Description</th><th>Status</th></tr></thead><tbody>
+      @foreach(var d in Model.ProblemList.Where(d=>d.Status=="Active")){<tr><td><strong>@d.ICD10Code</strong></td><td>@d.Description</td><td><span class="ec-badge ec-badge-success">@d.Status</span></td></tr>}
+      @if(!Model.ProblemList.Any(d=>d.Status=="Active")){<tr><td colspan="3" class="text-center text-muted py-3">No active diagnoses</td></tr>}
+      </tbody></table></div></div>
+  </div>
+</div>

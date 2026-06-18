@@ -1,0 +1,1450 @@
+@model EyeCareEHR.Web.Controllers.ExamVm
+@{
+    Layout = null;
+    var p = Model.Patient;
+    var n = Model.Note;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Patient Visit — @p.FullName</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;background:#f0f2f5;overflow:hidden;}
+/* ── OUTER LAYOUT ── */
+.ss-wrap{display:flex;height:100vh;overflow:hidden;}
+/* ── LEFT ICON NAV (matches mockup exactly) ── */
+.ss-icons{width:62px;background:#1a3a5c;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.ss-icon-logo{background:#004B8E;padding:8px 0;display:flex;justify-content:center;align-items:center;border-bottom:1px solid rgba(255,255,255,.1);}
+.ss-icon-a{display:flex;flex-direction:column;align-items:center;padding:7px 2px;color:rgba(255,255,255,.65);text-decoration:none;font-size:8.5px;gap:3px;text-align:center;border-left:3px solid transparent;border-bottom:1px solid rgba(255,255,255,.05);line-height:1.2;}
+.ss-icon-a:hover{background:rgba(255,255,255,.1);color:#fff;}
+.ss-icon-a.active{background:rgba(255,255,255,.12);border-left-color:#F68026;color:#fff;}
+.ss-icon-a i{font-size:16px;}
+/* ── CENTER PANEL (OMA + dilation + exam type + section nav) ── */
+.ss-center{width:155px;background:#1a3a5c;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.ss-oma{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1);}
+.ss-oma label{font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:3px;}
+.ss-oma select,.ss-oma input{width:100%;background:#1e4a7a;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:3px;padding:3px 6px;font-size:10px;}
+.ss-dil-badge{background:#c0392b;border-radius:4px;height:24px;margin:6px 10px;}
+.ss-nav-item{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;font-size:11px;color:rgba(255,255,255,.78);cursor:pointer;border-left:3px solid transparent;}
+.ss-nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+.ss-nav-item.active{background:rgba(255,255,255,.12);border-left-color:#F68026;color:#fff;}
+.ss-nav-check{width:14px;height:14px;border-radius:50%;background:#16a34a;color:#fff;font-size:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+/* Dilation agent tags */
+.dil-agent-tag{display:inline-flex;align-items:center;gap:3px;background:rgba(22,163,74,.25);border:1px solid rgba(22,163,74,.5);color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;font-weight:600;margin:1px 2px 1px 0;}
+/* OMA select option colors */
+.ss-oma select option{background:#1e4a7a;color:#fff;}
+/* ── MAIN EXAM CONTENT ── */
+.ss-main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.ss-topbar{background:#004B8E;color:#fff;padding:5px 12px;font-size:11px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex-shrink:0;min-height:32px;}
+.ss-topbar strong{font-weight:700;color:rgba(255,255,255,.6);}
+.ss-topbar span{color:#fff;}
+.ss-cds-badge{background:#dc2626;color:#fff;border-radius:3px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;margin-left:auto;}
+.ss-body{flex:1;overflow-y:auto;background:#e8eaf0;padding:3px 0;}
+.ss-footer{background:#fff;border-top:2px solid #004B8E;padding:7px 14px;display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;}
+.btn-exit{background:#6b7280;color:#fff;border:none;padding:6px 18px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;}
+.btn-sign{background:#F68026;color:#fff;border:none;padding:6px 18px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;}
+.btn-draft{background:#004B8E;color:#fff;border:none;padding:6px 18px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;}
+/* ── SECTION CARDS ── */
+.sec{background:#fff;margin:4px 6px;border-radius:5px;border:1px solid #d1d5db;overflow:hidden;}
+.sec-hdr{background:#004B8E;color:#fff;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+.sec-hdr h6{margin:0;font-size:11px;font-weight:700;}
+.sec-body{padding:8px;}
+/* Section header action buttons — clean professional style */
+.sec-hdr-btn{font-size:10px;font-weight:600;padding:3px 10px;border-radius:4px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;margin-left:5px;transition:all .12s;white-space:nowrap;line-height:1.4;}
+.sec-hdr-btn:hover{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.9);}
+.sec-hdr-btn.orange{background:#F68026;border-color:#F68026;}
+.sec-hdr-btn.orange:hover{background:#d96a1a;}
+.sec-hdr-btn.green{background:#16a34a;border-color:#16a34a;}
+.sec-hdr-btn.green:hover{background:#15803d;}
+/* hdr-actions container */
+.hdr-actions{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+/* ── OD/OS TWO-COL ── */
+.odos{display:grid;grid-template-columns:1fr 1fr;}
+.od{background:#fde8ea;padding:8px;border-right:2px solid #fff;}
+.os{background:#d4f1f4;padding:8px;}
+.od-lbl{font-size:9px;font-weight:800;color:#7f1d1d;background:#fecdd3;border-radius:2px;padding:1px 7px;display:inline-block;margin-bottom:6px;}
+.os-lbl{font-size:9px;font-weight:800;color:#164e63;background:#a5f3fc;border-radius:2px;padding:1px 7px;display:inline-block;margin-bottom:6px;}
+/* ── FIELDS ── */
+.f-row{display:flex;align-items:center;gap:4px;margin-bottom:5px;flex-wrap:wrap;}
+.f-lbl{font-size:10px;font-weight:700;color:#374151;min-width:58px;flex-shrink:0;}
+.f-lbl.w40{min-width:40px;}
+.f-lbl.w50{min-width:50px;}
+.fi{border:1px solid #94a3b8;border-radius:3px;padding:2px 5px;font-size:11px;background:#fff;}
+.fi:focus{outline:none;border-color:#004B8E;box-shadow:0 0 0 2px rgba(0,75,142,.1);}
+.fi.sm{width:58px;}
+.fi.md{width:90px;}
+.fi.full{width:100%;border:none;background:transparent;padding:2px 4px;}
+.fi.full:focus{background:rgba(255,255,255,.8);border:1px solid #004B8E;border-radius:2px;}
+.fsel{border:1px solid #94a3b8;border-radius:3px;padding:2px 5px;font-size:10px;background:#fff;}
+.fsel:focus{outline:none;border-color:#004B8E;}
+.fta{border:1px solid #94a3b8;border-radius:3px;padding:5px 7px;font-size:11px;width:100%;resize:vertical;}
+/* ── VA REFRACTION TABLE ── */
+.va-hdr{display:grid;grid-template-columns:26px repeat(8,1fr);gap:1px;margin-bottom:2px;}
+.va-hdr span{font-size:8.5px;font-weight:700;text-align:center;color:#374151;}
+.va-row{display:grid;grid-template-columns:26px repeat(8,1fr);gap:1px;margin-bottom:2px;align-items:center;}
+.va-row .row-lbl{font-size:10px;font-weight:800;}
+/* ── SLIT / FUNDUS TABLE ── */
+.sf-table{width:100%;border-collapse:collapse;font-size:11px;}
+.sf-table th{padding:4px 8px;font-weight:700;font-size:10px;}
+.sf-table td{padding:2px 4px;border:1px solid rgba(0,0,0,.06);}
+.th-struct{background:#1a3a5c;color:#fff;width:90px;}
+.th-od{background:#c0392b;color:#fff;}
+.th-os{background:#16a085;color:#fff;}
+.td-od{background:#fde8ea;}
+.td-os{background:#d4f1f4;}
+/* ── DX MANAGEMENT ── */
+.dx-tabs{display:flex;margin-bottom:8px;}
+.dx-tab{padding:4px 14px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid #d1d5db;background:#f8f9fa;color:#6b7280;}
+.dx-tab:first-child{border-radius:4px 0 0 4px;}
+.dx-tab:last-child{border-radius:0 4px 4px 0;}
+.dx-tab.active{background:#004B8E;color:#fff;border-color:#004B8E;}
+.dx-t{width:100%;border-collapse:collapse;font-size:11px;}
+.dx-t th{background:#004B8E;color:#fff;padding:4px 8px;}
+.dx-t td{padding:4px 8px;border-bottom:1px solid #e5e7eb;vertical-align:middle;}
+.dx-t tr:hover td{background:#eff6ff;}
+.mu-t{width:100%;border-collapse:collapse;font-size:10px;}
+.mu-t th{background:#1a3a5c;color:#fff;padding:3px 7px;}
+.mu-t td{padding:3px 7px;border-bottom:1px solid #e5e7eb;cursor:pointer;}
+.mu-t tr:hover td{background:#eff6ff;}
+/* ── CPT/BILLING ── */
+.cpt-t{width:100%;border-collapse:collapse;font-size:11px;}
+.cpt-t th{background:#004B8E;color:#fff;padding:4px 8px;font-size:10px;}
+.cpt-t td{padding:3px 7px;border-bottom:1px solid #e5e7eb;}
+.enc-t{width:100%;border-collapse:collapse;font-size:11px;}
+.enc-t th{background:#1a3a5c;color:#fff;padding:4px 8px;}
+.enc-t td{padding:4px 8px;border-bottom:1px solid #e5e7eb;}
+.addl-dx{background:#eff6ff;border:1px solid #bfdbfe;border-radius:3px;padding:4px 8px;font-size:11px;font-family:monospace;color:#1e40af;}
+.pend-hdr{background:#1976d2;color:#fff;padding:4px 10px;font-weight:700;font-size:11px;border-radius:3px 3px 0 0;}
+.sum-box{background:#e3f2fd;border:1px solid #90caf9;border-radius:3px;padding:7px 10px;font-size:10px;color:#0d47a1;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="ss-wrap">
+
+<!-- ══ LEFT ICON NAV ══ -->
+<aside class="ss-icons">
+  <div class="ss-icon-logo">
+    <svg width="26" height="26" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#F68026"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="#fff"/></svg>
+  </div>
+  @{var ptId=p.Id;}
+  @foreach(var it in new[]{
+    ("/Dashboard","ti-home","Home"),
+    ("/Patient","ti-search","Patient\nSelect"),
+    ($"/PatientDashboard/Index/{ptId}","ti-layout-dashboard","Patient\nDash"),
+    ($"/Imaging?patientId={ptId}","ti-eye","Image\nViewer"),
+    ($"/Pharmacy/PatientMeds?patientId={ptId}","ti-pill","Rx"),
+    ("/Admin","ti-building","Admin"),
+    ($"/Patient/DocCenter?patientId={ptId}","ti-files","Doc\nCenter"),
+    ("/Appointment/Calendar","ti-calendar","Office\nForms"),
+    ("/PMS/Queue","ti-list-numbers","Orders"),
+    ("/Surgery","ti-scalpel","Minor\nProced."),
+  }){
+    <a class="ss-icon-a" href="@it.Item1">
+      <i class="ti @it.Item2"></i>@Html.Raw(it.Item3.Replace("\n","<br>"))
+    </a>
+  }
+</aside>
+
+<!-- ══ CENTER PANEL ══ -->
+<aside class="ss-center">
+  <!-- O/M/A + Dilation + Exam Type -->
+  <div class="ss-oma">
+
+    <!-- O/M/A -->
+    <label>O/M/A</label>
+    <select id="omaSelect" onchange="updateOMA(this.value)" data-val="@Model.Note.MentalStatus">
+      <option value="Alert &amp; Oriented">Alert &amp; Oriented</option>
+      <option value="Disoriented">Disoriented</option>
+      <option value="Confused">Confused</option>
+      <option value="Lethargic">Lethargic</option>
+      <option value="Unresponsive">Unresponsive</option>
+    </select>
+
+    <!-- Dilation status badge -->
+    <div id="dilBadge" style="border-radius:4px;min-height:22px;margin:7px 0 4px;padding:3px 8px;font-size:10px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;transition:background .2s;background:@(Model.Note.IsDilated?"#16a34a":"#c0392b")">
+      @(Model.Note.IsDilated
+        ? "✓ Dilated" + (string.IsNullOrEmpty(Model.Note.DilatingAgents) ? "" : " — " + Model.Note.DilatingAgents)
+        : "Not Dilated")
+    </div>
+
+    <!-- Dilation agents -->
+    <label>DILATION</label>
+    <div style="display:flex;gap:4px;margin-bottom:5px">
+      <select id="dilSelect" style="flex:1;background:#1e4a7a;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:3px;padding:2px 4px;font-size:10px">
+        <option value="">-Select Agent-</option>
+        <option>1% Mydriacyl (Tropicamide)</option>
+        <option>0.5% Mydriacyl</option>
+        <option>2.5% Neo (Phenylephrine)</option>
+        <option>10% Neo (Phenylephrine)</option>
+        <option>1% Cyclo (Cyclopentolate)</option>
+        <option>2% Cyclo</option>
+        <option>1% Atropine</option>
+        <option>Tropicamide + Phenylephrine</option>
+      </select>
+      <button onclick="addDilAgent()" title="Add dilation agent"
+              style="background:#F68026;border:none;color:#fff;width:22px;height:22px;border-radius:3px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;font-weight:bold">+</button>
+    </div>
+
+    <!-- Dilation time -->
+    <div style="display:flex;gap:4px;margin-bottom:5px;align-items:center">
+      <label style="margin-bottom:0;min-width:36px">TIME</label>
+      <input type="time" id="dilTime" value="@DateTime.Now.ToString("HH:mm")"
+             style="flex:1;background:#1e4a7a;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:3px;padding:2px 5px;font-size:10px">
+    </div>
+
+    <!-- Dilation agents list -->
+    <div id="dilAgentsList" style="margin-bottom:5px;min-height:16px">
+      @if(!string.IsNullOrEmpty(Model.Note.DilatingAgents)){
+        foreach(var a in Model.Note.DilatingAgents.Split(',',System.StringSplitOptions.RemoveEmptyEntries)){
+          <div class="dil-agent-tag">@a.Trim()<button onclick="removeDilAgent(this)" style="background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;padding:0 2px;font-size:12px;line-height:1">×</button></div>
+        }
+      }
+    </div>
+
+    <!-- Dilated checkbox -->
+    <label style="display:flex;align-items:center;gap:5px;margin-bottom:8px;cursor:pointer">
+      <input type="checkbox" id="isDilated" @(Model.Note.IsDilated?"checked":"")
+             onchange="setDilated(this.checked)"
+             style="width:13px;height:13px;accent-color:#F68026">
+      <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,.85)">Patient is Dilated</span>
+    </label>
+
+    <!-- Exam Type -->
+    <label>EXAM TYPE</label>
+    <select id="examType" onchange="updateExamType(this.value)"
+            style="margin-bottom:5px" data-val="@Model.Note.ExamType">
+      <option value="Complete">Complete</option>
+      <option value="Intermediate">Intermediate</option>
+      <option value="Problem Focused">Problem Focused</option>
+      <option value="Limited">Limited</option>
+      <option value="Post-Op">Post-Op</option>
+      <option value="Emergency">Emergency</option>
+    </select>
+
+    <!-- Visit Type badge -->
+    <div id="examTypeBadge" style="background:rgba(246,128,38,.2);border:1px solid #F68026;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:700;color:#F68026;text-align:center;margin-top:3px">
+      @(Model.Note.ExamType ?? "Complete") EXAM
+    </div>
+
+  </div>
+  <!-- Section nav — data-section prevents Razor interpolation bug -->
+  @foreach(var s in new[]{
+    ("hpi","HPI",false),
+    ("ocmed","Ocular Medications",false),
+    ("ochx","Ocular History",false),
+    ("symed","Systemic Medications",false),
+    ("syhx","Systemic History",false),
+    ("allergy","Allergies",false),
+    ("famhx","Family History",false),
+    ("sochx","Social History",false),
+    ("ros","Review of Systems",false),
+    ("kerat","Keratometry",false),
+    ("iop","IOP/Pach",false),
+    ("pupil","Pupil Measurements",false),
+    ("va","Vision/Refractions",false),
+    ("ext","External Examination",false),
+    ("slit","Slit Lamp Examination",true),
+    ("fundus","Fundus Examination",true),
+    ("medord","Medication Orders",false),
+    ("edu","Patient Education",false),
+    ("letters","Letters",false),
+    ("rx","Prescriptions",false),
+    ("billing","Billing",false),
+    ("dx","Diagnosis Management",true),
+    ("plan","Plan",false),
+    ("impressions","Impressions and Discussions",false),
+    ("schedord","Schedule Orders",false),
+    ("consents","Consents",false),
+  }){
+    <div class="ss-nav-item @(s.Item3?"active":"")" data-section="@s.Item1">
+      <span>@s.Item2</span>
+      @if(s.Item3){<span class="ss-nav-check">✓</span>}
+    </div>
+  }
+</aside>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div class="ss-main">
+  <!-- Topbar -->
+  <div class="ss-topbar">
+    <strong>Name</strong><span>@p.FullName</span>
+    <strong>Account Number</strong><span>@p.MRN</span>
+    <strong>DOB</strong><span>@p.DateOfBirth.ToString("MM/dd/yyyy")</span>
+    <strong>Age</strong><span>@p.Age Years</span>
+    <strong>Telephone #</strong><span>@p.Phone</span>
+    <strong>Primary Insurance</strong><span>@(p.Insurances.FirstOrDefault()?.InsurancePlan?.PayerName ?? "—")</span>
+    <strong>Pharmacy</strong><span>—</span>
+    @if(p.IsDiabeticPatient||p.IsGlaucomaPatient||p.IsMacularDegenerationPatient){
+      <span class="ss-cds-badge" onclick="toggleCDS()">CDS Interventions: 2</span>
+    }
+  </div>
+
+  <!-- Scrollable sections -->
+  <div class="ss-body" id="ssBody">
+
+    <!-- Chief Complaint/HPI -->
+    <div class="sec" id="sec-hpi">
+      <div class="sec-hdr" onclick="toggle('hpi')">
+        <h6>Chief Complaint / HPI</h6>
+        <div><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      </div>
+      <div id="body-hpi" class="sec-body">
+        <textarea class="fta" id="cc" rows="3" placeholder="Enter chief complaint and history...">@n.ChiefComplaint</textarea>
+      </div>
+    </div>
+
+    <!-- Ocular Medications -->
+    <div class="sec" id="sec-ocmed">
+      <div class="sec-hdr" onclick="toggleSec('ocmed')"><h6>Ocular Medications</h6><div class="hdr-actions"><button class="btn-xs" onclick="event.stopPropagation()">Add Medication</button><i class="ti ti-chevron-down ms-1" style="color:rgba(255,255,255,.6)"></i></div></div>
+      <div id="body-ocmed" class="sec-body">
+        @foreach(var m in Model.Patient.Medications.Where(x=>x.IsOphthalmicDrop&&x.Status=="Active"))
+        {<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span><strong>@m.MedicationName</strong> @m.Dosage</span><span style="color:#6b7280">@m.Eye · @m.Instructions</span></div>}
+        @if(!Model.Patient.Medications.Any(x=>x.IsOphthalmicDrop&&x.Status=="Active")){<div style="color:#9ca3af;font-size:11px">No active ocular medications on file</div>}
+      </div>
+    </div>
+
+    <!-- Ocular History -->
+    <div class="sec" id="sec-ochx">
+      <div class="sec-hdr" onclick="toggleSec('ochx')"><h6>Ocular History</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-ochx" class="sec-body">
+        @foreach(var s in Model.Patient.SurgicalHistories)
+        {<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span>@s.ProcedureName</span><span style="color:#6b7280">@s.Eye · @s.SurgeryDate?.ToString("MM/dd/yyyy")</span></div>}
+        @if(!Model.Patient.SurgicalHistories.Any()){<div style="color:#9ca3af;font-size:11px">No ocular surgical history on file</div>}
+      </div>
+    </div>
+
+    <!-- Systemic Medications -->
+    <div class="sec" id="sec-symed">
+      <div class="sec-hdr" onclick="toggleSec('symed')"><h6>Systemic Medications</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-symed" class="sec-body">
+        @foreach(var m in Model.Patient.Medications.Where(x=>!x.IsOphthalmicDrop&&x.Status=="Active"))
+        {<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span><strong>@m.MedicationName</strong> @m.Dosage</span><span style="color:#6b7280">@m.Instructions</span></div>}
+        @if(!Model.Patient.Medications.Any(x=>!x.IsOphthalmicDrop&&x.Status=="Active")){<div style="color:#9ca3af;font-size:11px">No systemic medications on file</div>}
+      </div>
+    </div>
+
+    <!-- Systemic History -->
+    <div class="sec" id="sec-syhx">
+      <div class="sec-hdr" onclick="toggleSec('syhx')"><h6>Systemic History</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-syhx" class="sec-body">
+        @foreach(var d in Model.Patient.ProblemList.Where(x=>x.Status=="Active"))
+        {<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span><strong style="color:#004B8E">@d.ICD10Code</strong> @d.Description</span><span class="ec-badge @(d.IsChronicCondition?"ec-badge-accent":"ec-badge-muted")" style="font-size:9px">@(d.IsChronicCondition?"Chronic":"Acute")</span></div>}
+        @if(!Model.Patient.ProblemList.Any(x=>x.Status=="Active")){<div style="color:#9ca3af;font-size:11px">No systemic conditions on file</div>}
+      </div>
+    </div>
+
+    <!-- Allergies -->
+    <div class="sec" id="sec-allergy">
+      <div class="sec-hdr" onclick="toggleSec('allergy')"><h6>Allergies</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-allergy" class="sec-body">
+        @foreach(var a in Model.Patient.Allergies)
+        {<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span><strong class="text-danger">@a.Allergen</strong></span><span style="color:#6b7280">@a.Severity · @a.Reaction</span></div>}
+        @if(!Model.Patient.Allergies.Any()){<div style="color:#9ca3af;font-size:11px">NKDA — No known drug allergies</div>}
+      </div>
+    </div>
+
+    <!-- Family History -->
+    <div class="sec" id="sec-famhx">
+      <div class="sec-hdr" onclick="toggleSec('famhx')"><h6>Family History</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-famhx" class="sec-body">
+        @foreach(var f in Model.Patient.FamilyHistories)
+        {<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span>@f.Condition</span><span style="color:#6b7280">@f.Relationship@(f.IsOphthalmicCondition?" · 👁":"")</span></div>}
+        @if(!Model.Patient.FamilyHistories.Any()){<div style="color:#9ca3af;font-size:11px">No family history on record</div>}
+      </div>
+    </div>
+
+    <!-- Social History -->
+    <div class="sec" id="sec-sochx">
+      <div class="sec-hdr" onclick="toggleSec('sochx')"><h6>Social History</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-sochx" class="sec-body">
+        <div class="row g-2">
+          @foreach(var lbl in new[]{("Smoking","Never"),("Alcohol","Social"),("Occupation",""),("Marital Status",Model.Patient.MaritalStatus??"")})
+          {<div class="col-6"><label class="fw" style="font-size:10px">@lbl.Item1</label><input class="fi" style="width:100%;padding:3px 6px" type="text" value="@lbl.Item2"></div>}
+        </div>
+      </div>
+    </div>
+
+    <!-- Review of Systems -->
+    <div class="sec" id="sec-ros">
+      <div class="sec-hdr" onclick="toggleSec('ros')"><h6>Review of Systems</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-ros" class="sec-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:11px">
+          @foreach(var sys in new[]{"Cardiovascular","Respiratory","GI","Neurological","Endocrine","Musculoskeletal","Dermatology","ENT","Psychiatric","Hematologic"})
+          {<label style="display:flex;align-items:center;gap:4px"><input type="checkbox"> @sys</label>}
+        </div>
+        <div class="mt-2"><label class="fw" style="font-size:10px">Notes</label><textarea class="fta" rows="2"></textarea></div>
+      </div>
+    </div>
+
+    <!-- Keratometry -->
+    <div class="sec" id="sec-kerat">
+      <div class="sec-hdr" onclick="toggleSec('kerat')"><h6>Keratometry</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-kerat" class="odos">
+        <div class="od"><div class="od-lbl">OD (Right)</div>
+          <div class="f-row"><span class="f-lbl">K1</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w40">Axis</span><input class="fi sm" type="text"></div>
+          <div class="f-row"><span class="f-lbl">K2</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w40">Axis</span><input class="fi sm" type="text"></div>
+          <div class="f-row"><span class="f-lbl">Cyl</span><input class="fi sm" type="text"></div>
+        </div>
+        <div class="os"><div class="os-lbl">OS (Left)</div>
+          <div class="f-row"><span class="f-lbl">K1</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w40">Axis</span><input class="fi sm" type="text"></div>
+          <div class="f-row"><span class="f-lbl">K2</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w40">Axis</span><input class="fi sm" type="text"></div>
+          <div class="f-row"><span class="f-lbl">Cyl</span><input class="fi sm" type="text"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- External Examination -->
+    <div class="sec" id="sec-ext">
+      <div class="sec-hdr" onclick="toggleSec('ext')"><h6>External Examination</h6><div class="hdr-actions"><button class="btn-xs" onclick="event.stopPropagation()">Normal</button><i class="ti ti-chevron-down ms-1" style="color:rgba(255,255,255,.6)"></i></div></div>
+      <div id="body-ext" class="odos">
+        <div class="od"><div class="od-lbl">OD</div>
+          @foreach(var r in new[]{"EOM","Orbit","Eyelid","Lacrimal","VF Confrontation"}){
+            <div class="f-row"><span class="f-lbl" style="min-width:90px">@r</span><input class="fi" style="flex:1" type="text"></div>
+          }
+        </div>
+        <div class="os"><div class="os-lbl">OS</div>
+          @foreach(var r in new[]{"EOM","Orbit","Eyelid","Lacrimal","VF Confrontation"}){
+            <div class="f-row"><span class="f-lbl" style="min-width:90px">@r</span><input class="fi" style="flex:1" type="text"></div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Medication Orders -->
+    <div class="sec" id="sec-medord">
+      <div class="sec-hdr" onclick="toggleSec('medord')">
+        <h6>Medication Orders</h6>
+        <div class="hdr-actions">
+          <button class="sec-hdr-btn orange" onclick="event.stopPropagation();showAddMed()">+ Add Medication</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation();window.open('/Pharmacy/PatientMeds?patientId=@Model.Patient.Id','_blank')">View All Rx</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-medord" class="sec-body" style="padding:0">
+
+        <!-- Inline Add Medication Form -->
+        <div id="addMedForm" style="display:none;background:#f0f7ff;border-bottom:2px solid #004B8E;padding:10px 12px">
+          <div style="font-size:11px;font-weight:700;color:#004B8E;margin-bottom:8px">Add Medication to This Encounter</div>
+          <!-- Drug search -->
+          <div style="position:relative;margin-bottom:7px">
+            <input type="text" id="medSearch" class="fi" style="width:100%;padding:5px 8px;font-size:11px" placeholder="Search drug name (e.g. PATADAY, Timolol, Latanoprost...)" oninput="medSearchFn(this.value)" autocomplete="off">
+            <div id="medDrop" style="position:absolute;left:0;right:0;top:100%;z-index:2000;background:#fff;border:1px solid #dee2e6;border-top:none;border-radius:0 0 5px 5px;max-height:200px;overflow-y:auto;display:none;box-shadow:0 4px 16px rgba(0,0,0,.15)"></div>
+          </div>
+          <!-- Selected drug badge -->
+          <div id="medSelBadge" style="display:none;background:#004B8E;color:#fff;border-radius:4px;padding:3px 10px;font-size:11px;font-weight:600;margin-bottom:7px;display:flex;justify-content:space-between">
+            <span id="medSelName"></span>
+            <button onclick="clearMedSel()" style="background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;font-size:13px">×</button>
+          </div>
+          <!-- Details row -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 60px 60px 60px;gap:6px;margin-bottom:7px">
+            <div><label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">STRENGTH</label><input type="text" id="medStrength" class="fi" style="width:100%;padding:3px 6px" placeholder="0.005%"></div>
+            <div><label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">FORM</label>
+              <select id="medForm" class="fsel" style="width:100%;padding:3px 5px;font-size:10px">
+                <option>Ophthalmic Solution</option><option>Ophthalmic Suspension</option><option>Ophthalmic Ointment</option><option>Tablet</option><option>Capsule</option>
+              </select>
+            </div>
+            <div><label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">QTY</label><input type="number" id="medQty" class="fi" style="width:100%;padding:3px 5px" value="5"></div>
+            <div><label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">REFILLS</label><input type="number" id="medRefills" class="fi" style="width:100%;padding:3px 5px" value="3" min="0" max="12"></div>
+            <div><label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">EYE</label>
+              <select id="medEye" class="fsel" style="width:100%;padding:3px 4px;font-size:10px">
+                <option value="">N/A</option><option>OD</option><option>OS</option><option value="OU">OU</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:7px">
+            <label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">DIRECTIONS / SIG</label>
+            <input type="text" id="medDir" class="fi" style="width:100%;padding:4px 7px" placeholder="e.g. 1 drop in each eye twice daily">
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn-sign" style="font-size:11px;padding:5px 14px" onclick="saveMedOrder()">+ Add to Orders</button>
+            <button onclick="hideAddMed()" style="background:#6b7280;color:#fff;border:none;border-radius:4px;padding:5px 12px;font-size:11px;cursor:pointer">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Active Medications from Chart -->
+        <div style="padding:8px 10px;border-bottom:1px solid #e5e7eb">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;margin-bottom:5px">Current Medications on Chart</div>
+          @foreach(var m in Model.Patient.Medications.Where(x=>x.Status=="Active").Take(8))
+          {
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #f3f4f6;font-size:11px">
+              <span><strong>@m.MedicationName</strong> @m.Dosage @(m.IsOphthalmicDrop ? "· " + m.Eye : "")</span>
+              <span style="color:#6b7280;font-size:10px">@m.Instructions</span>
+            </div>
+          }
+          @if(!Model.Patient.Medications.Any(x=>x.Status=="Active"))
+          {<div style="color:#9ca3af;font-size:11px">No active medications on chart</div>}
+        </div>
+
+        <!-- Ordered this visit -->
+        <div id="orderedMedsContainer" style="padding:8px 10px;display:none">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#16a34a;margin-bottom:5px">Ordered This Visit</div>
+          <div id="orderedMedsList"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Patient Education -->
+    <div class="sec" id="sec-edu">
+      <div class="sec-hdr" onclick="toggleSec('edu')"><h6>Patient Education</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-edu" class="sec-body">
+        <div class="row g-2 font-size-11">
+          @foreach(var t in new[]{"Glaucoma management and IOP goals","Anti-VEGF injection process and expectations","Cataract surgery pre-op instructions","Diabetic eye disease and monitoring","AMD lifestyle modifications","Contact lens care and hygiene","Post-op cataract care instructions","Dry eye disease management"})
+          {<div class="col-6"><label style="display:flex;align-items:center;gap:5px;font-size:11px"><input type="checkbox"> @t</label></div>}
+        </div>
+        <div class="mt-2"><label class="fw" style="font-size:10px">Additional Notes</label><textarea class="fta" rows="2"></textarea></div>
+      </div>
+    </div>
+
+    <!-- Letters -->
+    <div class="sec" id="sec-letters">
+      <div class="sec-hdr" onclick="toggleSec('letters')">
+        <h6>Letters</h6>
+        <div class="hdr-actions">
+          <button class="sec-hdr-btn green" onclick="event.stopPropagation();printLetter()">Print</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation();copyLetter()">Copy</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-letters" class="sec-body" style="padding:0">
+
+        <!-- Letter Type Selector -->
+        <div style="background:#f8fafc;padding:8px 10px;border-bottom:1px solid #e5e7eb">
+          <div style="font-size:10px;font-weight:700;color:#374151;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Select Template</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            @foreach(var lt in new[]{
+              ("referral",   "Referral Letter",        "orange"),
+              ("consult",    "Consultation Reply",     ""),
+              ("pcp",        "PCP Summary",            ""),
+              ("fmla",       "FMLA / Disability",      ""),
+              ("preauth",    "Pre-Auth Request",       ""),
+              ("specialist", "Specialist Referral",    "orange"),
+              ("postop",     "Post-Op Instructions",   ""),
+              ("patient",    "Patient Instructions",   ""),
+            }){
+              <button class="sec-hdr-btn @lt.Item3" onclick="loadLetterTemplate('@lt.Item1')"
+                      style="font-size:10px;margin-bottom:3px;background:@(lt.Item3=="orange"?"#F68026":"rgba(0,75,142,.12)");color:@(lt.Item3=="orange"?"#fff":"#004B8E");border-color:@(lt.Item3=="orange"?"#F68026":"#c7d9f0")">
+                @lt.Item2
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Letter metadata -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid #e5e7eb">
+          <div>
+            <label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">TO (Provider / Organization)</label>
+            <input type="text" id="letterTo" class="fi" style="width:100%;padding:4px 7px" placeholder="Dr. Smith / Specialist Name">
+          </div>
+          <div>
+            <label style="font-size:9px;font-weight:700;color:#374151;display:block;margin-bottom:2px">RE (Patient)</label>
+            <input type="text" id="letterRe" class="fi" style="width:100%;padding:4px 7px" value="@Model.Patient.FullName — @Model.Patient.MRN — DOB: @Model.Patient.DateOfBirth.ToString("MM/dd/yyyy")">
+          </div>
+        </div>
+
+        <!-- Letter body -->
+        <div style="padding:8px 10px">
+          <textarea id="letterBody" class="fta" rows="10" style="width:100%;font-family:'Courier New',monospace;font-size:11px;line-height:1.6" placeholder="Select a template above or compose your letter here..."></textarea>
+        </div>
+
+        <!-- Footer actions -->
+        <div style="padding:6px 10px;background:#f8fafc;border-top:1px solid #e5e7eb;display:flex;gap:6px">
+          <button class="btn-sign" style="font-size:11px;padding:4px 14px" onclick="printLetter()">Print Letter</button>
+          <button class="btn-draft" style="font-size:11px;padding:4px 14px" onclick="copyLetter()">Copy to Clipboard</button>
+          <button onclick="document.getElementById('letterBody').value=''" style="background:#6b7280;color:#fff;border:none;border-radius:4px;padding:4px 12px;font-size:11px;cursor:pointer">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prescriptions -->
+    <div class="sec" id="sec-rx">
+      <div class="sec-hdr" onclick="toggleSec('rx')"><h6>Prescriptions</h6><div class="hdr-actions"><button class="btn-xs" onclick="event.stopPropagation();window.open('/Pharmacy/Prescribe?patientId=@Model.Patient.Id','_blank')">New Rx</button><i class="ti ti-chevron-down ms-1" style="color:rgba(255,255,255,.6)"></i></div></div>
+      <div id="body-rx" class="sec-body">
+        @foreach(var rx in Model.Patient.Medications.Take(5))
+        {<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:11px"><span><strong>@rx.MedicationName</strong> @rx.Dosage</span><span class="ec-badge @(rx.Status=="Active"?"ec-badge-success":"ec-badge-muted")">@rx.Status</span></div>}
+        @if(!Model.Patient.Medications.Any()){<div style="color:#9ca3af;font-size:11px">No prescriptions on file</div>}
+      </div>
+    </div>
+
+    <!-- Impressions and Discussions -->
+    <div class="sec" id="sec-impressions">
+      <div class="sec-hdr" onclick="toggleSec('impressions')"><h6>Impressions and Discussions</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-impressions" class="sec-body">
+        <textarea class="fta" rows="3" placeholder="Enter clinical impressions and patient discussion notes..."></textarea>
+      </div>
+    </div>
+
+    <!-- Schedule Orders -->
+    <div class="sec" id="sec-schedord">
+      <div class="sec-hdr" onclick="toggleSec('schedord')"><h6>Schedule Orders</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-schedord" class="sec-body">
+        <div class="d-flex gap-2 flex-wrap mb-2">
+          @foreach(var o in new[]{"OCT","Visual Field","Retinal Photography","Topography","Fluorescein Angiography","B-Scan","Pachymetry","HRT"})
+          {<label style="display:flex;align-items:center;gap:4px;font-size:11px"><input type="checkbox"> @o</label>}
+        </div>
+        <div class="d-flex gap-2 mt-1">
+          <a href="/Appointment/Create?patientId=@Model.Patient.Id" class="btn-normal" style="font-size:11px;text-decoration:none">Schedule Follow-up</a>
+          <a href="/Surgery/Schedule?patientId=@Model.Patient.Id" class="btn-graph" style="font-size:11px;text-decoration:none">Schedule Surgery</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consents -->
+    <div class="sec" id="sec-consents">
+      <div class="sec-hdr" onclick="toggleSec('consents')"><h6>Consents</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-consents" class="sec-body">
+        @foreach(var con in new[]{"General consent to treatment","Intravitreal injection consent","Surgical consent (cataract)","Laser treatment consent","HIPAA privacy acknowledgement","Photography/imaging consent"})
+        {<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #f0f0f0;font-size:11px">
+          <label style="display:flex;align-items:center;gap:6px"><input type="checkbox"> @con</label>
+          <span style="color:#6b7280;font-size:10px">Date: ___________</span>
+        </div>}
+      </div>
+    </div>
+
+    <!-- IOP/Pach -->
+    <div class="sec" id="sec-iop">
+      <div class="sec-hdr" onclick="toggle('iop')">
+        <h6>IOP/Pach</h6>
+        <div>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Copy OD→OS</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Graph IOP</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-iop" class="odos">
+        <div class="od">
+          <div class="od-lbl">OD (Right)</div>
+          <div class="f-row"><span class="f-lbl">Method</span><select class="fsel" style="flex:1"><option>-Select-</option><option>Goldmann</option><option>Non-Contact</option><option>Tonopen</option><option>iCare</option></select><span class="f-lbl w50">Time</span><input class="fi sm" type="time"></div>
+          <div class="f-row"><span class="f-lbl">IOP</span><input class="fi sm" id="iop_od" type="number" placeholder="mmHg" value="@n.IOPRightEye" step=".1"><span class="f-lbl">Adjust IOP</span><input class="fi sm" type="number"></div>
+          <div class="f-row"><span class="f-lbl">Comment</span><input class="fi" style="flex:1" type="text"></div>
+        </div>
+        <div class="os">
+          <div class="os-lbl">OS (Left)</div>
+          <div class="f-row"><span class="f-lbl">Method</span><select class="fsel" style="flex:1"><option>-Select-</option><option>Goldmann</option><option>Non-Contact</option><option>Tonopen</option><option>iCare</option></select><span class="f-lbl w50">Time</span><input class="fi sm" type="time"></div>
+          <div class="f-row"><span class="f-lbl">IOP</span><input class="fi sm" id="iop_os" type="number" placeholder="mmHg" value="@n.IOPLeftEye" step=".1"><span class="f-lbl">Adjust IOP</span><input class="fi sm" type="number"></div>
+          <div class="f-row"><span class="f-lbl">Comment</span><input class="fi" style="flex:1" type="text"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pupil Measurements -->
+    <div class="sec" id="sec-pupil">
+      <div class="sec-hdr" onclick="toggle('pupil')"><h6>Pupil Measurements</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-pupil" class="odos">
+        <div class="od">
+          <div class="od-lbl">OD (Right)</div>
+          <div class="f-row"><strong class="f-lbl">Pupil</strong><span class="f-lbl w40">Dark</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w40">Light</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w50">Direct</span><input class="fi sm" type="text"></div>
+        </div>
+        <div class="os">
+          <div class="os-lbl">OS (Left)</div>
+          <div class="f-row"><strong class="f-lbl">Pupil</strong><span class="f-lbl w40">Dark</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w40">Light</span><input class="fi sm" type="text" placeholder="mm"><span class="f-lbl w50">Direct</span><input class="fi sm" type="text"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vision/Refractions -->
+    <div class="sec" id="sec-va">
+      <div class="sec-hdr" onclick="toggle('va')">
+        <h6>Vision/Refractions</h6>
+        <div>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Clear</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Graph VA</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Previous</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-va" class="odos">
+        @foreach(var eye in new[]{("od","OD (Right)","od","#fde8ea","od-lbl"),("os","OS (Left)","os","#d4f1f4","os-lbl")}){
+        <div style="background:@eye.Item4;padding:8px">
+          <div class="@eye.Item5">@eye.Item2</div>
+          <!-- scDva/scNva/Glare/PH -->
+          <div class="f-row mb-1">
+            <span class="f-lbl w40" style="font-size:9px">scDva</span><input class="fi sm" type="text" id="va_scdva_@eye.Item1" placeholder="20/">
+            <span class="f-lbl w40" style="font-size:9px">scNva</span><input class="fi sm" type="text" id="va_scnva_@eye.Item1">
+            <span class="f-lbl w40" style="font-size:9px">Glare</span><input class="fi sm" type="text">
+            <span class="f-lbl" style="font-size:9px;min-width:20px">PH</span><input class="fi sm" type="text">
+          </div>
+          <!-- Refraction header -->
+          <div style="display:grid;grid-template-columns:24px 1fr 1fr 1fr 1fr 1fr 1fr 1fr 60px;gap:1px;margin-bottom:2px">
+            <span></span>@foreach(var h in new[]{"SPH","CYL","AXIS","Add","Dva","Nva","Prism","Comment"}){<span style="font-size:8.5px;font-weight:700;text-align:center;color:#374151">@h</span>}
+          </div>
+          <!-- WR/AR/MR rows -->
+          @foreach(var row in new[]{"WR","AR","MR"}){
+          <div style="display:grid;grid-template-columns:24px 1fr 1fr 1fr 1fr 1fr 1fr 60px 60px;gap:1px;margin-bottom:2px;align-items:center">
+            <span style="font-size:10px;font-weight:800;color:@(eye.Item1=="od"?"#7f1d1d":"#164e63")">@row</span>
+            @for(int i=0;i<6;i++){<input class="fi" style="width:100%;font-size:10px;padding:2px 3px">}
+            <select class="fsel" style="font-size:9px;padding:1px 2px"><option></option><option>1BI</option><option>1BO</option></select>
+            <input class="fi" style="width:100%;font-size:10px;padding:2px 3px">
+          </div>}
+        </div>}
+      </div>
+    </div>
+
+    <!-- Slit Lamp -->
+    <div class="sec" id="sec-slit">
+      <div class="sec-hdr" onclick="toggle('slit')">
+        <h6>Slit Lamp Examination</h6>
+        <div>
+          <button class="sec-hdr-btn" onclick="fillNormal('slit');event.stopPropagation()">Normal</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Previous</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-slit" style="padding:0">
+        <table class="sf-table">
+          <thead><tr><th class="th-struct">Structure</th><th class="th-od">OD (Right)</th><th class="th-os">OS (Left)</th></tr></thead>
+          <tbody>
+          @foreach(var row in new[]{("EOM","eom"),("LID","lid"),("CVF","cvf"),("Pupil","pupil_sl"),("Conjunctiva","conj"),("Cornea","cornea"),("Ant. Chamber","ac"),("Iris","iris"),("Lens","lens"),("Gonio","gonio")}){
+          <tr>
+            <td style="background:#f8fafc;font-weight:700;padding:4px 8px">@row.Item1</td>
+            <td class="td-od"><input class="fi full" id="sl_@(row.Item2)_od" type="text"></td>
+            <td class="td-os"><input class="fi full" id="sl_@(row.Item2)_os" type="text"></td>
+          </tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Fundus -->
+    <div class="sec" id="sec-fundus">
+      <div class="sec-hdr" onclick="toggle('fundus')">
+        <h6>Fundus Examination</h6>
+        <div>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Clear</button>
+          <button class="sec-hdr-btn" onclick="fillNormal('fundus');event.stopPropagation()">Normal</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Previous</button>
+          <button class="sec-hdr-btn" onclick="event.stopPropagation()">Draw</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-fundus" style="padding:0">
+        <table class="sf-table">
+          <thead><tr><th class="th-struct">Structure</th><th class="th-od">OD (Right)</th><th class="th-os">OS (Left)</th></tr></thead>
+          <tbody>
+          @foreach(var row in new[]{("Vitreous","vitreous"),("Cup to Disc","cd"),("Optic Nerve","nerve"),("Macula","macula"),("Vessels","vessels"),("Periphery","periphery")}){
+          <tr>
+            <td style="background:#f8fafc;font-weight:700;padding:4px 8px">@row.Item1</td>
+            <td class="td-od"><input class="fi full" id="fu_@(row.Item2)_od" type="text"></td>
+            <td class="td-os"><input class="fi full" id="fu_@(row.Item2)_os" type="text"></td>
+          </tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Diagnosis Management -->
+    <div class="sec" id="sec-dx">
+      <div class="sec-hdr" onclick="toggle('dx')"><h6>Diagnosis Management</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-dx" class="sec-body">
+        <div class="dx-tabs mb-2">
+          <div class="dx-tab active" onclick="switchDxTab(this,'cur')">Current Diagnosis</div>
+          <div class="dx-tab" onclick="switchDxTab(this,'ret')">Retired Diagnosis</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:8px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:11px;font-weight:600">Search by ICD-9/ICD-10 or Description</span>
+          <label style="font-size:11px;display:flex;align-items:center;gap:4px"><input type="checkbox">Show all Physicians</label>
+          <span style="font-size:11px;font-weight:600">Treatment Profile</span>
+          <select class="fsel" style="width:120px"><option>-Select-</option></select>
+        </div>
+        <div style="display:grid;grid-template-columns:3fr 2fr;gap:10px">
+          <div>
+            <div style="margin-bottom:6px"><input type="text" class="fi" style="width:100%;padding:4px 8px;font-size:11px" id="dxSearch" placeholder="Search..." oninput="searchDx(this.value)"></div>
+            <table class="dx-t" id="dxTable">
+              <thead><tr><th>Date</th><th>ICD 10</th><th>Description</th><th>Status</th><th>Info</th></tr></thead>
+              <tbody id="dxBody"><tr><td colspan="5" style="text-align:center;color:#6b7280;padding:12px;font-size:11px">No diagnoses. Search or click from Most Used.</td></tr></tbody>
+            </table>
+          </div>
+          <div>
+            <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#374151;margin-bottom:4px">Most Used Diagnosis</div>
+            <table class="mu-t">
+              <thead><tr><th>ICD</th><th>Description</th></tr></thead>
+              <tbody>
+              @foreach(var dx in new[]{
+                ("H25.042","Posterior subcapsular polar age-related cataract, left eye"),
+                ("E08.311","DM due to underlying condition w/ diabetic retinopathy"),
+                ("H20.011","Primary iridocyclitis, right eye"),
+                ("H25.11","Age-related nuclear cataract, right eye"),
+                ("H50.311","Intermittent monocular esotropia, right eye"),
+                ("H40.11","Primary open-angle glaucoma"),
+                ("H35.30","Unspecified macular degeneration"),
+              }){
+                <tr onclick="addDx('@dx.Item1','@dx.Item2.Replace("'","\\'")','@DateTime.Today.ToString("MM/dd/yyyy")')">
+                  <td><strong style="color:#004B8E">@dx.Item1</strong></td>
+                  <td>@(dx.Item2.Length>38?dx.Item2[..38]+"…":dx.Item2)</td>
+                </tr>
+              }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Billing/CPT -->
+    <div class="sec" id="sec-billing">
+      <div class="sec-hdr" onclick="toggle('billing')"><h6>Billing</h6><i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6)"></i></div>
+      <div id="body-billing" class="sec-body">
+        <div style="display:grid;grid-template-columns:3fr 2fr;gap:12px">
+          <div>
+            <table class="cpt-t" id="cptTable">
+              <thead><tr><th>Code</th><th>Modifier</th><th>Dx1</th><th>Dx2</th><th>Dx3</th><th>Dx4</th></tr></thead>
+              <tbody id="cptBody"><tr><td colspan="6" style="text-align:center;color:#6b7280;padding:8px;font-size:11px">No CPT codes added.</td></tr></tbody>
+            </table>
+            <div style="margin-top:6px;font-size:11px;font-weight:700">Additional Dxs:</div>
+            <div class="addl-dx mt-1" id="addlDx">—</div>
+            <!-- Add CPT -->
+            <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+              <input type="text" class="fi" style="width:65px" id="newCpt" placeholder="CPT">
+              <input type="text" class="fi" style="width:50px" id="newMod" placeholder="Mod">
+              <input type="text" class="fi" style="flex:1" id="newDesc" placeholder="Description">
+              <button class="btn-draft" style="padding:3px 10px;font-size:11px" onclick="addCPT()">+ Add</button>
+            </div>
+            <!-- Pending Charges -->
+            <div class="pend-hdr mt-2">Pending Charges</div>
+            <table class="cpt-t" style="border-radius:0 0 4px 4px">
+              <thead><tr><th>CPT</th><th>Modifier</th><th>Description</th><th>Dx1</th><th>Dx2</th><th>Dx3</th><th>Dx4</th><th>Dx5</th><th>Dx6</th><th>Dx7</th><th>Comment</th><th></th></tr></thead>
+              <tbody id="pendBody"><tr><td colspan="12" style="text-align:center;color:#6b7280;padding:8px;font-size:11px">No pending charges.</td></tr></tbody>
+            </table>
+          </div>
+          <div>
+            <table class="enc-t">
+              <thead><tr><th>Encounter</th><th>E/M</th><th>Eye</th></tr></thead>
+              <tbody>
+                <tr><td>History</td><td></td><td>Yes</td></tr>
+                <tr><td>Exam</td><td>PROBLEM FOCUSED</td><td></td></tr>
+                <tr><td>MDM</td><td></td><td></td></tr>
+                <tr><td>Assessment</td><td>ESTABLISHED</td><td>ESTABLISHED</td></tr>
+                <tr><td>Plan</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+            <div class="sum-box mt-2">
+              Reporting of an EM code with modifier 25/57 along with the procedure code(s) performed on the same DOS depends on the clinical condition, medical necessity, MAC guidelines and proper documentation by the physician. Please verify the medical records, local payer policy and coding guidelines prior to submitting recommended codes for an accurate claims.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assessment & Plan -->
+    <div class="sec" id="sec-plan">
+      <div class="sec-hdr" onclick="toggle('plan')">
+        <h6>Assessment &amp; Plan</h6>
+        <div>
+          <button class="sec-hdr-btn" onclick="genAI();event.stopPropagation()"><i class="ti ti-robot"></i> AI Note</button>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.6);margin-left:4px"></i>
+        </div>
+      </div>
+      <div id="body-plan" class="sec-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><label style="font-size:11px;font-weight:700;display:block;margin-bottom:3px">Assessment</label><textarea class="fta" id="assessment" rows="4">@n.Assessment</textarea></div>
+          <div><label style="font-size:11px;font-weight:700;display:block;margin-bottom:3px">Plan</label><textarea class="fta" id="planText" rows="4">@n.Plan</textarea></div>
+        </div>
+        <div id="aiBox" style="display:none;margin-top:8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;padding:10px">
+          <div style="font-size:11px;font-weight:700;color:#004B8E;margin-bottom:6px"><i class="ti ti-robot"></i> AI Generated Note</div>
+          <div id="aiText" style="font-size:11px;white-space:pre-wrap"></div>
+          <button class="btn-draft mt-2" style="font-size:11px;padding:3px 10px" onclick="acceptAI()">Accept Note</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /ss-body -->
+
+  <!-- Footer -->
+  <div class="ss-footer">
+    <span id="autoSavedLbl" style="font-size:11px;color:#6b7280;align-self:center"></span>
+    <a href="/Patient/Details/@p.Id" class="btn-exit">Save &amp; Exit</a>
+    <button class="btn-draft" onclick="saveDraft()">Save Draft</button>
+    <button class="btn-sign" onclick="saveSign()">Save &amp; Sign</button>
+  </div>
+</div>
+</div>
+
+<!-- CDS Modal -->
+<div id="cdsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:flex-start;justify-content:flex-end;padding:40px 10px 0 0">
+  <div style="background:#fff;border-radius:8px;min-width:320px;max-width:420px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.2)">
+    <div style="background:#004B8E;color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:center">
+      <strong style="font-size:13px">CDS Interventions</strong>
+      <span onclick="document.getElementById('cdsModal').style.display='none'" style="cursor:pointer;font-size:20px;line-height:1">×</span>
+    </div>
+    <div style="padding:12px;font-size:12px">
+      @foreach(var cds in new[]{"Anti-VEGF Intravitreal Injection","OR Panretinal photocoagulation with or without scatter/focal laser","OR Informed consent for deferred treatment"})
+      {
+        <div style="border-left:3px solid #F68026;padding:6px 10px;margin-bottom:6px;background:#fff8f0;display:flex;justify-content:space-between;align-items:center">
+          <span>@cds</span>
+          <span style="color:#16a34a;font-size:16px">✓</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+@Html.AntiForgeryToken()
+<script>
+const NOTE_ID='@n.Id', PATIENT_ID='@p.Id';
+let dxList=[], cptList=[], saveTimer;
+
+function toggleSec(id){
+  const b=document.getElementById('body-'+id);
+  if(b)b.style.display=b.style.display==='none'?'':'none';
+}
+function toggle(id){const b=document.getElementById('body-'+id);if(b)b.style.display=b.style.display==='none'?'':'none';}
+// ── O/M/A, DILATION, EXAM TYPE ───────────────────────────────────
+let dilAgents = [];
+
+// Initialize selects from data-val attributes
+(function initSelects(){
+  document.querySelectorAll('select[data-val]').forEach(sel => {
+    const v = sel.getAttribute('data-val');
+    if(!v) return;
+    for(let o of sel.options){ if(o.value===v||o.text===v){sel.value=o.value;break;} }
+  });
+})();
+
+// Initialize dilation agents from existing value
+(function initDil(){
+  const list = document.getElementById('dilAgentsList');
+  if(!list) return;
+  const tags = list.querySelectorAll('.dil-agent-tag');
+  tags.forEach(t => {
+    const txt = t.textContent.replace('×','').trim();
+    if(txt) dilAgents.push(txt);
+  });
+})();
+
+function addDilAgent(){
+  const sel = document.getElementById('dilSelect');
+  const val = sel.value.trim();
+  if(!val){ alert('Please select a dilation agent.'); return; }
+  if(dilAgents.includes(val)){ sel.value=''; return; }
+  const time = document.getElementById('dilTime').value;
+  const label = time ? val + ' (' + time + ')' : val;
+  dilAgents.push(label);
+  renderDilAgents();
+  // Auto-check dilated
+  document.getElementById('isDilated').checked = true;
+  setDilated(true);
+  sel.value = '';
+}
+
+function removeDilAgent(btn){
+  const tag = btn.closest('.dil-agent-tag');
+  const txt = tag.textContent.replace('×','').trim();
+  dilAgents = dilAgents.filter(a => a !== txt);
+  renderDilAgents();
+  if(!dilAgents.length){
+    document.getElementById('isDilated').checked = false;
+    setDilated(false);
+  }
+}
+
+function renderDilAgents(){
+  const list = document.getElementById('dilAgentsList');
+  list.innerHTML = dilAgents.map(a =>
+    `<div class="dil-agent-tag">${a}<button onclick="removeDilAgent(this)" style="background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;padding:0 2px;font-size:12px;line-height:1">×</button></div>`
+  ).join('');
+}
+
+function setDilated(checked){
+  const badge = document.getElementById('dilBadge');
+  if(checked){
+    badge.style.background = '#16a34a';
+    badge.textContent = '✓ Dilated' + (dilAgents.length ? ' — ' + dilAgents.map(a=>a.split(' (')[0]).join(', ') : '');
+  } else {
+    badge.style.background = '#c0392b';
+    badge.textContent = 'Not Dilated';
+    dilAgents = [];
+    renderDilAgents();
+  }
+}
+
+function updateOMA(val){
+  // Visual feedback — could update a status indicator
+  console.log('O/M/A updated:', val);
+}
+
+function updateExamType(val){
+  const badge = document.getElementById('examTypeBadge');
+  if(badge) badge.textContent = val.toUpperCase() + ' EXAM';
+}
+
+// ── Nav section click — data-section avoids Razor inline string interpolation bug
+document.querySelectorAll('[data-section]').forEach(el => {
+  el.addEventListener('click', function() {
+    const id = this.getAttribute('data-section');
+    const target = document.getElementById('sec-' + id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Mark as active
+      document.querySelectorAll('.ss-nav-item').forEach(n => n.classList.remove('active'));
+      this.classList.add('active');
+    }
+  });
+});
+function navToSection(id){
+  const el=document.getElementById('sec-'+id);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function toggleCDS(){const m=document.getElementById('cdsModal');m.style.display=m.style.display==='flex'?'none':'flex';}
+function switchDxTab(el,tab){document.querySelectorAll('.dx-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');}
+
+// Auto-save
+document.querySelectorAll('.fi,.fta,.fsel').forEach(el=>el.addEventListener('input',()=>{clearTimeout(saveTimer);saveTimer=setTimeout(doAutoSave,5000);}));
+async function doAutoSave(){
+  document.getElementById('autoSavedLbl').textContent='Auto-saving...';
+  await fetch('/Exam/AutoSave',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':csrf()},body:JSON.stringify({noteId:NOTE_ID,chiefComplaint:document.getElementById('cc')?.value||''})});
+  document.getElementById('autoSavedLbl').textContent='Auto-saved '+new Date().toLocaleTimeString();
+}
+
+// Normal fills
+const normals={
+  slit:{eom:'Full',lid:'Normal',cvf:'Full to confrontation',pupil_sl:'PERRLA',conj:'Clear and quiet',cornea:'Clear, smooth, intact',ac:'Deep and quiet',iris:'Flat and regular',lens:'Clear',gonio:''},
+  fundus:{vitreous:'Clear',cd:'0.3 round',nerve:'Pink, sharp margins',macula:'Flat even reflex',vessels:'Normal caliber A/V',periphery:'Flat, no holes'}
+};
+function fillNormal(type){const v=normals[type];if(!v)return;Object.entries(v).forEach(([k,val])=>{['od','os'].forEach(eye=>{const el=document.getElementById(`sl_${k}_${eye}`)||document.getElementById(`fu_${k}_${eye}`);if(el&&!el.value)el.value=val;});});}
+
+// Diagnosis
+function addDx(code,desc,date){
+  if(dxList.find(d=>d.code===code)){return;}
+  dxList.push({code,desc,date,status:'New'});
+  renderDx();
+}
+function renderDx(){
+  const t=document.getElementById('dxBody');
+  if(!dxList.length){t.innerHTML='<tr><td colspan="5" style="text-align:center;color:#6b7280;padding:12px;font-size:11px">No diagnoses added.</td></tr>';return;}
+  t.innerHTML=dxList.map((d,i)=>`<tr><td>${d.date}</td><td><strong style="color:#004B8E">${d.code}</strong></td><td style="font-size:11px">${d.desc}</td><td><select class="fsel" style="font-size:10px" onchange="dxList[${i}].status=this.value"><option ${d.status=='New'?'selected':''}>New</option><option ${d.status=='Active'?'selected':''}>Active</option></select></td><td><button onclick="dxList.splice(${i},1);renderDx()" style="background:none;border:none;color:#dc2626;font-size:16px;cursor:pointer">×</button></td></tr>`).join('');
+}
+function searchDx(q){if(q.length<2)return;}
+
+// CPT
+function addCPT(){
+  const code=document.getElementById('newCpt').value.trim();
+  const mod=document.getElementById('newMod').value.trim();
+  const desc=document.getElementById('newDesc').value.trim();
+  if(!code){return;}
+  cptList.push({code,mod,desc,dx1:dxList[0]?.code||'',dx2:dxList[1]?.code||''});
+  renderCPT();
+  document.getElementById('newCpt').value='';document.getElementById('newMod').value='';document.getElementById('newDesc').value='';
+}
+function renderCPT(){
+  const tb=document.getElementById('cptBody');const pb=document.getElementById('pendBody');
+  if(!cptList.length){
+    tb.innerHTML='<tr><td colspan="6" style="text-align:center;color:#6b7280;padding:8px;font-size:11px">No CPT codes.</td></tr>';
+    pb.innerHTML='<tr><td colspan="12" style="text-align:center;color:#6b7280;padding:8px;font-size:11px">No pending charges.</td></tr>';
+    document.getElementById('addlDx').textContent='—'; return;
+  }
+  tb.innerHTML=cptList.map(c=>`<tr><td><strong>${c.code}</strong></td><td>${c.mod}</td><td>${c.dx1}</td><td>${c.dx2}</td><td></td><td></td></tr>`).join('');
+  pb.innerHTML=cptList.map((c,i)=>`<tr><td><strong>${c.code}</strong></td><td><input class="fi" style="width:50px;font-size:10px" value="${c.mod}"></td><td style="font-size:11px">${c.desc||'—'}</td><td>${c.dx1}</td><td>${c.dx2}</td><td></td><td></td><td></td><td></td><td></td><td><select class="fsel" style="font-size:10px;width:90px"><option>--Select--</option></select></td><td><button onclick="cptList.splice(${i},1);renderCPT()" style="background:#dc2626;border:none;color:#fff;border-radius:50%;width:18px;height:18px;cursor:pointer;font-size:12px;line-height:1">×</button></td></tr>`).join('');
+  document.getElementById('addlDx').textContent=dxList.map(d=>d.code).join(',');
+}
+
+// AI Note
+async function genAI(){
+  const box=document.getElementById('aiBox');box.style.display='block';
+  document.getElementById('aiText').textContent='Generating AI note...';
+  try{const r=await fetch('/Exam/GenerateAINote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(NOTE_ID)});const d=await r.json();document.getElementById('aiText').textContent=d.note||d.error||'Error';}
+  catch(e){document.getElementById('aiText').textContent='Unable to generate note.';}
+}
+function acceptAI(){document.getElementById('assessment').value=document.getElementById('aiText').textContent;document.getElementById('aiBox').style.display='none';}
+
+// ── MEDICATION ORDERS ─────────────────────────────────────────
+const MED_DB = [
+  {n:'PATADAY Once Daily (olopatadine 0.2%)', s:'0.2%',   f:'Ophthalmic Solution',  dir:'1 drop in each eye once daily',                    qty:2.5, ref:3, eye:'OU'},
+  {n:'PATADAY Extra Strength (olopatadine 0.7%)',s:'0.7%',f:'Ophthalmic Solution',  dir:'1 drop in each eye once daily',                    qty:2.5, ref:3, eye:'OU'},
+  {n:'RESTASIS (cyclosporine 0.05%)',          s:'0.05%', f:'Ophthalmic Emulsion',   dir:'1 drop in each eye twice daily',                   qty:30,  ref:5, eye:'OU'},
+  {n:'XIIDRA (lifitegrast 5%)',                s:'5%',    f:'Ophthalmic Solution',   dir:'1 drop in each eye twice daily',                   qty:60,  ref:5, eye:'OU'},
+  {n:'LUMIGAN 0.01% (bimatoprost)',            s:'0.01%', f:'Ophthalmic Solution',   dir:'1 drop in each eye at bedtime',                    qty:3,   ref:5, eye:'OU'},
+  {n:'XALATAN (latanoprost 0.005%)',           s:'0.005%',f:'Ophthalmic Solution',   dir:'1 drop in each eye at bedtime',                    qty:2.5, ref:5, eye:'OU'},
+  {n:'TRAVATAN Z (travoprost 0.004%)',         s:'0.004%',f:'Ophthalmic Solution',   dir:'1 drop in each eye at bedtime',                    qty:2.5, ref:5, eye:'OU'},
+  {n:'TIMOPTIC 0.5% (timolol maleate)',        s:'0.5%',  f:'Ophthalmic Solution',   dir:'1 drop in each eye twice daily',                   qty:5,   ref:6, eye:'OU'},
+  {n:'COSOPT (dorzolamide 2%/timolol 0.5%)',   s:'2%/0.5%',f:'Ophthalmic Solution', dir:'1 drop in each eye twice daily',                   qty:5,   ref:6, eye:'OU'},
+  {n:'ALPHAGAN P (brimonidine 0.1%)',          s:'0.1%',  f:'Ophthalmic Solution',   dir:'1 drop in each eye three times daily',             qty:5,   ref:5, eye:'OU'},
+  {n:'PRED FORTE (prednisolone acetate 1%)',   s:'1%',    f:'Ophthalmic Suspension', dir:'1 drop in affected eye every 2 hours initially',   qty:5,   ref:0, eye:'OD'},
+  {n:'TOBRADEX (tobramycin/dexamethasone)',    s:'0.3%/0.1%',f:'Ophthalmic Suspension',dir:'Apply 1-2 drops to affected eye every 4-6 hours',qty:5, ref:0, eye:'OD'},
+  {n:'VIGAMOX (moxifloxacin 0.5%)',           s:'0.5%',  f:'Ophthalmic Solution',   dir:'1 drop in affected eye 3 times daily for 7 days',  qty:3,   ref:0, eye:'OD'},
+  {n:'ZYMAXID (gatifloxacin 0.5%)',           s:'0.5%',  f:'Ophthalmic Solution',   dir:'1 drop in affected eye every 2 hrs x2d, then QID x5d',qty:2.5,ref:0,eye:'OD'},
+  {n:'EYLEA (aflibercept 2mg)',               s:'2mg',   f:'Intravitreal Injection', dir:'2mg intravitreal injection q4wks x3, then q8wks',  qty:1,   ref:0, eye:''},
+  {n:'AVASTIN (bevacizumab 1.25mg)',          s:'1.25mg',f:'Intravitreal Injection', dir:'1.25mg intravitreal injection monthly or PRN',     qty:1,   ref:0, eye:''},
+  {n:'Metformin 500mg',                       s:'500mg', f:'Tablet',                dir:'1 tablet twice daily with meals',                  qty:60,  ref:5, eye:''},
+  {n:'Aspirin 81mg',                          s:'81mg',  f:'Tablet',                dir:'1 tablet once daily with food',                    qty:30,  ref:11,eye:''},
+];
+let selMed = null;
+let orderedMeds = [];
+
+function showAddMed(){ document.getElementById('addMedForm').style.display='block'; document.getElementById('medSearch').focus(); }
+function hideAddMed(){ document.getElementById('addMedForm').style.display='none'; }
+
+function medSearchFn(q){
+  const drop = document.getElementById('medDrop');
+  if(q.length < 2){ drop.style.display='none'; return; }
+  const matches = MED_DB.filter(d => d.n.toLowerCase().includes(q.toLowerCase()));
+  if(!matches.length){ drop.innerHTML='<div style="padding:9px 12px;color:#6b7280;font-size:11px">No drugs found</div>'; drop.style.display='block'; return; }
+  drop.innerHTML = matches.map(d=>`
+    <div onmousedown="selectMedItem(${JSON.stringify(d).replace(/"/g,'&quot;')})"
+         style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f3f4f6;font-size:11px"
+         onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''">
+      <strong style="color:#004B8E">${d.n}</strong>
+      <div style="font-size:10px;color:#6b7280">${d.s} — ${d.f}</div>
+    </div>`).join('');
+  drop.style.display = 'block';
+}
+
+function selectMedItem(d){
+  selMed = d;
+  document.getElementById('medSearch').value  = d.n;
+  document.getElementById('medStrength').value = d.s;
+  document.getElementById('medDir').value      = d.dir;
+  document.getElementById('medQty').value      = d.qty;
+  document.getElementById('medRefills').value  = d.ref;
+  // Set form select
+  const fs = document.getElementById('medForm');
+  for(let o of fs.options){ if(o.text===d.f){fs.value=o.value;break;} }
+  // Set eye select
+  const es = document.getElementById('medEye');
+  for(let o of es.options){ if(o.value===d.eye){es.value=o.value;break;} }
+  document.getElementById('medDrop').style.display='none';
+  const badge = document.getElementById('medSelBadge');
+  document.getElementById('medSelName').textContent = d.n;
+  badge.style.display = 'flex';
+}
+function clearMedSel(){
+  selMed=null;
+  document.getElementById('medSearch').value='';
+  document.getElementById('medSelBadge').style.display='none';
+}
+
+function saveMedOrder(){
+  const name = document.getElementById('medSearch').value.trim();
+  if(!name){ alert('Please search and select a drug.'); return; }
+  const med = {
+    name,
+    strength: document.getElementById('medStrength').value,
+    form:     document.getElementById('medForm').value,
+    dir:      document.getElementById('medDir').value,
+    qty:      document.getElementById('medQty').value,
+    refills:  document.getElementById('medRefills').value,
+    eye:      document.getElementById('medEye').value,
+  };
+  orderedMeds.push(med);
+  renderOrderedMeds();
+  hideAddMed();
+  clearMedSel();
+  document.getElementById('medSearch').value='';
+  document.getElementById('medDir').value='';
+}
+
+function renderOrderedMeds(){
+  const container = document.getElementById('orderedMedsContainer');
+  const list = document.getElementById('orderedMedsList');
+  if(!orderedMeds.length){ container.style.display='none'; return; }
+  container.style.display='block';
+  list.innerHTML = orderedMeds.map((m,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid #e5e7eb;font-size:11px">
+      <div>
+        <strong style="color:#16a34a">${m.name}</strong> ${m.strength}
+        <div style="font-size:10px;color:#6b7280">${m.dir} — Qty:${m.qty} Refills:${m.refills} ${m.eye?'— '+m.eye:''}</div>
+      </div>
+      <button onclick="orderedMeds.splice(${i},1);renderOrderedMeds()" style="background:none;border:none;color:#dc2626;font-size:14px;cursor:pointer">×</button>
+    </div>`).join('');
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', e=>{
+  if(!e.target.closest('#medSearch')&&!e.target.closest('#medDrop'))
+    document.getElementById('medDrop').style.display='none';
+});
+
+
+// ── LETTERS ───────────────────────────────────────────────────────
+const PATIENT_NAME = '@Model.Patient.FullName';
+const PATIENT_MRN  = '@Model.Patient.MRN';
+const PATIENT_DOB  = '@Model.Patient.DateOfBirth.ToString("MM/dd/yyyy")';
+const TODAY        = '@DateTime.Today.ToString("MMMM d, yyyy")';
+const PROVIDER     = '@Model.Note.Provider?.FullName';
+const PRACTICE     = 'VisionCare Ophthalmology Group';
+
+const LETTER_TEMPLATES = {
+  referral: `${TODAY}
+
+To Whom It May Concern:
+
+Re: ${PATIENT_NAME} | MRN: ${PATIENT_MRN} | DOB: ${PATIENT_DOB}
+
+Dear Specialist,
+
+I am writing to refer the above-captioned patient for evaluation and management. ${PATIENT_NAME} presents with [describe condition] that warrants subspecialty assessment.
+
+Relevant history: [clinical summary]
+
+Current medications: [list medications]
+
+I would appreciate your expert opinion and management recommendations. Please feel free to contact our office with any questions.
+
+Sincerely,
+
+${PROVIDER}
+${PRACTICE}
+`,
+
+  consult: `${TODAY}
+
+Re: ${PATIENT_NAME} | MRN: ${PATIENT_MRN} | DOB: ${PATIENT_DOB}
+
+Dear Referring Provider,
+
+Thank you for referring the above patient to our practice. We had the opportunity to evaluate ${PATIENT_NAME} on ${TODAY}.
+
+CHIEF COMPLAINT: [enter]
+FINDINGS: [enter examination findings]
+ASSESSMENT: [enter diagnosis/es]
+PLAN: [enter treatment plan]
+
+We will continue to follow this patient and will keep you informed of any significant changes.
+
+Sincerely,
+
+${PROVIDER}
+${PRACTICE}
+`,
+
+  pcp: `${TODAY}
+
+PRIMARY CARE SUMMARY
+Patient: ${PATIENT_NAME} | MRN: ${PATIENT_MRN} | DOB: ${PATIENT_DOB}
+Visit Date: ${TODAY}
+Ophthalmologist: ${PROVIDER}
+
+OCULAR DIAGNOSES:
+- [Diagnosis 1 with ICD-10]
+- [Diagnosis 2 with ICD-10]
+
+VISUAL ACUITY:
+  OD: [VA] OS: [VA]
+
+IOP:
+  OD: [IOP] mmHg  OS: [IOP] mmHg
+
+OCULAR MEDICATIONS:
+- [Medication 1]
+- [Medication 2]
+
+PLAN / RECOMMENDATIONS:
+[Enter plan and any PCP action items]
+
+Follow-up: [timeframe]
+
+${PROVIDER}, ${PRACTICE}
+`,
+
+  fmla: `${TODAY}
+
+FMLA / DISABILITY CERTIFICATION
+Patient: ${PATIENT_NAME} | DOB: ${PATIENT_DOB}
+Provider: ${PROVIDER}, ${PRACTICE}
+
+This is to certify that ${PATIENT_NAME} is under my care for [diagnosis] and:
+
+☐ Is unable to perform regular job duties for a period of: ___________
+☐ Requires intermittent leave due to: [condition]
+☐ Requires reduced work schedule
+
+Medical restrictions: [describe limitations]
+
+Expected duration of condition: [timeframe]
+Expected return to work: [date or TBD]
+
+This information is provided for FMLA/disability purposes only.
+
+Signature: _______________________
+Date: ${TODAY}
+${PROVIDER}, ${PRACTICE}
+`,
+
+  preauth: `${TODAY}
+
+PRIOR AUTHORIZATION REQUEST
+Patient: ${PATIENT_NAME} | MRN: ${PATIENT_MRN} | DOB: ${PATIENT_DOB}
+Provider: ${PROVIDER} | NPI: [NPI]
+Practice: ${PRACTICE}
+
+Requesting Authorization For:
+  Procedure: [procedure name]
+  CPT Code:  [CPT code]
+  Diagnosis: [ICD-10 code] — [description]
+  Date of Service: [proposed date]
+
+Clinical Justification:
+${PATIENT_NAME} presents with [condition] that has failed conservative management including [prior treatments]. The requested procedure is medically necessary because [clinical rationale].
+
+Relevant clinical findings:
+- [finding 1]
+- [finding 2]
+
+Supporting documentation attached: ☐ Clinical notes  ☐ Labs  ☐ Imaging
+
+Please approve this request urgently. Contact: [phone]
+
+${PROVIDER}
+`,
+
+  specialist: `${TODAY}
+
+SPECIALIST REFERRAL
+Re: ${PATIENT_NAME} | MRN: ${PATIENT_MRN} | DOB: ${PATIENT_DOB}
+
+Dear [Specialist Name],
+
+Please see the above patient for subspecialty evaluation.
+
+REASON FOR REFERRAL: [specific reason]
+
+RELEVANT HISTORY:
+[Clinical summary including onset, duration, prior treatment]
+
+CURRENT OCULAR MEDICATIONS:
+[List medications]
+
+EXAMINATION FINDINGS:
+VA OD: [VA]  VA OS: [VA]
+IOP OD: [IOP]  IOP OS: [IOP]
+[Other relevant findings]
+
+WORKING DIAGNOSIS: [ICD-10] — [description]
+
+Please evaluate and advise regarding [specific question or treatment].
+
+Sincerely,
+${PROVIDER}, ${PRACTICE}
+`,
+
+  postop: `${TODAY}
+
+POST-OPERATIVE INSTRUCTIONS
+Patient: ${PATIENT_NAME}
+Procedure: [procedure]
+Date of Surgery: ${TODAY}
+Surgeon: ${PROVIDER}
+
+YOUR MEDICATIONS:
+1. [Antibiotic drop] — [instructions]
+2. [Anti-inflammatory] — [instructions]
+3. [Other] — [instructions]
+
+ACTIVITY RESTRICTIONS:
+• No lifting > 10 lbs for [timeframe]
+• No swimming or hot tub for 4 weeks
+• Wear eye shield at night for [timeframe]
+• Do NOT rub your eye
+
+CALL OUR OFFICE IMMEDIATELY IF YOU EXPERIENCE:
+• Significant pain not relieved by Tylenol
+• Sudden decrease in vision
+• Increasing redness or discharge
+• Curtain or shadow in vision
+
+Follow-up appointment: ___________________
+Office phone: [phone]
+After-hours emergency: [phone]
+`,
+
+  patient: `${TODAY}
+
+PATIENT INSTRUCTIONS
+Patient: ${PATIENT_NAME}
+
+Diagnosis: [condition]
+
+INSTRUCTIONS:
+[Enter patient-specific instructions]
+
+MEDICATIONS:
+[List medications with clear directions]
+
+FOLLOW-UP:
+Please schedule your next appointment in [timeframe].
+
+If you have questions, please call our office at [phone].
+
+${PROVIDER}
+${PRACTICE}
+`,
+};
+
+function loadLetterTemplate(type){
+  const tpl = LETTER_TEMPLATES[type];
+  if(tpl) document.getElementById('letterBody').value = tpl;
+}
+
+function printLetter(){
+  const body = document.getElementById('letterBody').value;
+  const to   = document.getElementById('letterTo').value;
+  const letterRe = document.getElementById('letterRe').value;
+  if(!body.trim()){ alert('Please select a template or compose a letter first.'); return; }
+  const w = window.open('', '_blank');
+  let html = '<!DOCTYPE html><html><head><title>Letter</title>';
+  html += '<style>body{font-family:Arial,sans-serif;font-size:12px;line-height:1.7;padding:40px;max-width:700px;margin:0 auto}';
+  html += '.hdr{border-bottom:2px solid #004B8E;padding-bottom:10px;margin-bottom:20px}';
+  html += '.logo{color:#004B8E;font-size:18px;font-weight:bold}';
+  html += 'pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:12px}';
+  html += '@@media print{button{display:none}}</style></head><body>';
+  html += '<div class="hdr"><div class="logo">VisionCare Ophthalmology Group</div>';
+  html += '<div style="font-size:11px;color:#666">Phone: (555) 555-0100 | Fax: (555) 555-0101</div></div>';
+  if(to) html += '<div style="margin-bottom:10px"><strong>To:</strong> ' + to + '</div>';
+  if(letterRe) html += '<div style="margin-bottom:16px"><strong>Re:</strong> ' + letterRe + '</div>';
+  html += '<pre>' + body.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</pre>';
+  html += '<div style="margin-top:30px;font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:10px">Generated by VisionCare EHR. HIPAA Compliant.</div>';
+  html += '<scr' + 'ipt>window.onload=function(){window.print();}<\/scr' + 'ipt>';
+  html += '</body></html>';
+  w.document.write(html);
+  w.document.close();
+}
+
+function copyLetter(){
+  const body = document.getElementById('letterBody').value;
+  if(!body.trim()){ alert('Nothing to copy.'); return; }
+  navigator.clipboard.writeText(body).then(()=>{
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(()=>btn.textContent=orig, 2000);
+  }).catch(()=>{
+    const ta = document.createElement('textarea');
+    ta.value=body; document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Letter copied to clipboard.');
+  });
+}
+
+
+// ── SAVE ──────────────────────────────────────────────────────────
+function csrf(){return document.querySelector('[name=__RequestVerificationToken]')?.value||'';}
+async function saveDraft(){
+  await save(false);
+  document.getElementById('autoSavedLbl').textContent='Draft saved.';
+}
+async function saveSign(){await save(true);}
+async function save(sign){
+  const payload={
+    noteId:           NOTE_ID,
+    chiefComplaint:   document.getElementById('cc')?.value || '',
+    mentalStatus:     document.getElementById('omaSelect')?.value || '',
+    isDilated:        document.getElementById('isDilated')?.checked || false,
+    dilatingAgents:   dilAgents.join(', '),
+    examType:         document.getElementById('examType')?.value || '',
+    iopRightEye:      parseFloat(document.getElementById('iop_od')?.value) || null,
+    iopLeftEye:       parseFloat(document.getElementById('iop_os')?.value) || null,
+    vaDistanceOD:     document.getElementById('va_scdva_od')?.value || '',
+    vaDistanceOS:     document.getElementById('va_scdva_os')?.value || '',
+    assessment:       document.getElementById('assessment')?.value || '',
+    plan:             document.getElementById('planText')?.value || '',
+    sign
+  };
+  const r=await fetch('/Exam/Save',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','RequestVerificationToken':csrf()},body:new URLSearchParams(payload)});
+  if(r.ok||r.redirected)window.location.href='/PatientDashboard/Index/'+PATIENT_ID;
+}
+</script>
+</body>
+</html>

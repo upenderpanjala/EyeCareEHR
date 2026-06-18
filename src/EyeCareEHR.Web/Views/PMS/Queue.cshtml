@@ -1,0 +1,26 @@
+@model List<EyeCareEHR.Core.Entities.QueueEntry>
+@{ ViewData["Title"] = "Patient Queue"; 
+    ViewData["HeaderActions"] = "<a href=\'/PMS/Waitlist\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-clock-pause me-1\'></i>Waitlist</a><a href=\'/Dashboard\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-list-numbers"></i>Patient Queue — @ViewBag.Location?.Name</h2>
+    <span style="font-size:12px;color:#6b7280">@DateTime.Today.ToString("dddd, MMMM d")</span>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table"><thead><tr><th>#</th><th>Patient</th><th>Checked In</th><th>Stage</th><th>Wait</th><th>Room</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach(var q in Model){<tr>
+      <td><strong>@q.QueuePosition</strong></td>
+      <td>@q.Patient?.FullName<div style="font-size:11px;color:#6b7280">@q.Patient?.MRN</div></td>
+      <td>@q.CheckedInAt.ToString("h:mm tt")</td>
+      <td><span class="ec-badge @(q.Stage=="Doctor"?"ec-badge-primary":q.Stage=="Triage"?"ec-badge-accent":"ec-badge-muted")">@q.Stage</span></td>
+      <td>@q.WaitMinutes min</td><td>@q.Room</td>
+      <td>
+        <div class="actions"><button class="btn-save" onclick="moveQueue('@q.Id','Triage')">→ Triage</button><button class="btn-edit" onclick="moveQueue('@q.Id','Doctor')">→ Doctor</button><button class="btn-view" onclick="moveQueue('@q.Id','Completed')">✓ Done</button></div>
+      </td>
+    </tr>}
+    @if(!Model.Any()){<tr><td colspan="7" class="text-center text-muted py-5">Queue is empty.</td></tr>}
+    </tbody></table>
+  </div>
+</div>
+<script>async function moveQueue(id,stage){await fetch('/PMS/MoveQueue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entryId:id,stage})});location.reload();}</script>

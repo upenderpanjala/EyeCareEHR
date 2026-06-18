@@ -1,0 +1,52 @@
+@model List<EyeCareEHR.Core.Entities.Claim>
+@{
+    ViewData["Title"] = "Denied Claims";
+    ViewData["HeaderActions"] = "<a href='/Billing/Claims' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Claims</a>";
+}
+<div class="row g-2 mb-3">
+  <div class="col-md-3"><div class="ec-kpi text-center py-3" style="border-top:3px solid #dc2626"><div style="font-size:24px;font-weight:800;color:#dc2626">@Model.Count</div><div style="font-size:11px;color:#6b7280">Total Denials</div></div></div>
+  <div class="col-md-3"><div class="ec-kpi text-center py-3" style="border-top:3px solid #F68026"><div style="font-size:24px;font-weight:800;color:#F68026">$@Model.Sum(c=>c.Balance).ToString("N0")</div><div style="font-size:11px;color:#6b7280">Denied Amount</div></div></div>
+  <div class="col-md-3"><div class="ec-kpi text-center py-3" style="border-top:3px solid #d97706"><div style="font-size:24px;font-weight:800;color:#d97706">@Model.Count(c=>!c.IsResubmission)</div><div style="font-size:11px;color:#6b7280">Actionable</div></div></div>
+  <div class="col-md-3"><div class="ec-kpi text-center py-3" style="border-top:3px solid #0284c7"><div style="font-size:24px;font-weight:800;color:#0284c7">@Model.Count(c=>c.IsResubmission)</div><div style="font-size:11px;color:#6b7280">Resubmitted</div></div></div>
+</div>
+
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-x"></i>Denied Claims — Action Required</h2>
+    <span style="font-size:11px;color:rgba(255,255,255,.7)">Review denial reasons and resubmit or appeal</span>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Claim #</th><th>Patient</th><th>DOS</th><th>Charged</th><th>Denial Reason</th><th>Auth #</th><th>Resubmitted</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var c in Model)
+      {
+        <tr>
+          <td><a href="/Billing/ClaimDetail/@c.Id" style="color:#004B8E;font-weight:700">@c.ClaimNumber</a></td>
+          <td style="font-size:11px">@c.Encounter?.Patient?.FullName</td>
+          <td style="font-size:11px;white-space:nowrap">@c.ServiceDate.ToString("MM/dd/yyyy")</td>
+          <td style="font-weight:600">$@c.TotalCharges.ToString("N2")</td>
+          <td style="font-size:11px;color:#dc2626;max-width:200px">@(c.DenialReason ?? "Not specified")</td>
+          <td style="font-size:10px;font-family:monospace">@(c.AuthorizationNumber ?? "—")</td>
+          <td>
+            @if(c.IsResubmission){<span class="ec-badge ec-badge-info">Resubmitted x@c.ResubmissionCount</span>}
+            else{<span class="ec-badge ec-badge-muted">Not resubmitted</span>}
+          </td>
+          <td>
+            <div style="display:flex;gap:4px">
+              <a href="/Billing/ClaimDetail/@c.Id" class="btn-view">View</a>
+              @if(!c.IsResubmission){
+                <form method="post" asp-action="Resubmit" asp-controller="Billing" asp-route-id="@c.Id" style="margin:0">
+                  @Html.AntiForgeryToken()
+                  <button type="submit" class="btn-view" style="background:#004B8E;color:#fff;border-color:#004B8E">Resubmit</button>
+                </form>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any()){<tr><td colspan="8" style="text-align:center;padding:40px;color:#9ca3af"><i class="ti ti-circle-check" style="font-size:40px;color:#16a34a;opacity:.5;display:block;margin-bottom:8px"></i>No denied claims. Great work!</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>

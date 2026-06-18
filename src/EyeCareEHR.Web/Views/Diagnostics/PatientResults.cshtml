@@ -1,0 +1,123 @@
+@model List<EyeCareEHR.Core.Entities.DiagnosticResult>
+@{
+    ViewData["Title"] = "Diagnostic Results";
+    var pt = ViewBag.Patient as EyeCareEHR.Core.Entities.Patient;
+    var ptId = pt?.Id;
+    ViewData["HeaderActions"] = $"<a href='/PatientDashboard/Index/{ptId}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient</a>";
+}
+
+@if(pt == null)
+{
+  <div class="ec-card">
+    <div class="ec-card-body text-center py-5">
+      <i class="ti ti-search" style="font-size:48px;color:#004B8E;opacity:.4;display:block;margin-bottom:12px"></i>
+      <h5>Select a Patient</h5>
+      <p class="text-muted" style="font-size:12px">Search for a patient to view their diagnostic results.</p>
+      <div style="max-width:380px;margin:16px auto;position:relative">
+        <input type="text" id="ptSearch" class="form-control form-control-sm" placeholder="Type patient name or MRN..." oninput="searchPt(this.value)" autocomplete="off">
+        <div id="ptDrop" style="position:absolute;left:0;right:0;top:100%;z-index:999;background:#fff;border:1px solid #dee2e6;border-top:none;border-radius:0 0 5px 5px;max-height:240px;overflow-y:auto;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+      </div>
+    </div>
+  </div>
+}
+else
+{
+  <!-- Patient header -->
+  <div class="ec-patient-header mb-3">
+    <div class="ec-patient-avatar">@pt.FirstName.FirstOrDefault()@pt.LastName.FirstOrDefault()</div>
+    <div>
+      <div style="font-weight:700;font-size:15px">@pt.FullName</div>
+      <div style="font-size:12px;color:#6b7280">@pt.MRN &bull; DOB @pt.DateOfBirth.ToString("MM/dd/yyyy")</div>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+      <span class="ec-badge @(Model.Any(x=>!x.IsReviewed)?"ec-badge-danger":"ec-badge-success")">
+        @Model.Count(x=>!x.IsReviewed) Pending Review
+      </span>
+    </div>
+  </div>
+
+  <!-- Results by type -->
+  @foreach(var grp in Model.GroupBy(r=>r.TestName).OrderBy(g=>g.Key))
+  {
+    <div class="ec-card mb-3">
+      <div class="ec-card-header" onclick="this.nextElementSibling.classList.toggle('d-none')" style="cursor:pointer">
+        <h2 class="ec-card-title"><i class="ti ti-chart-line"></i>@grp.Key</h2>
+        <div style="display:flex;align-items:center;gap:8px">
+          @if(grp.Any(x=>!x.IsReviewed)){<span class="ec-badge ec-badge-danger">@grp.Count(x=>!x.IsReviewed) pending</span>}
+          <span class="ec-badge ec-badge-muted">@grp.Count() results</span>
+          <i class="ti ti-chevron-down" style="color:rgba(255,255,255,.7)"></i>
+        </div>
+      </div>
+      <div class="ec-card-body p-0">
+        <table class="ec-table">
+          <thead><tr><th>Test Name</th><th>Date</th><th>Result</th><th>Normal Range</th><th>Unit</th><th>Flags</th><th>Reviewed</th><th>Actions</th></tr></thead>
+          <tbody>
+          @foreach(var r in grp.OrderByDescending(x=>x.PerformedAt))
+          {
+            <tr id="dr-@r.Id">
+              <td style="font-weight:600;font-size:12px">@r.TestName</td>
+              <td style="font-size:11px;white-space:nowrap">@r.PerformedAt.ToString("MM/dd/yyyy")</td>
+              <td>
+                @{var abnormal = r.NormalAbnormal == "Abnormal";}
+                <span style="font-weight:700;font-size:12px;color:@(abnormal?"#dc2626":"#16a34a")">@(r.MeasurementValue1?.ToString("0.##") ?? r.Interpretation ?? "—")</span>
+              </td>
+              <td style="font-size:11px;color:#6b7280">@(r.NormalAbnormal=="Abnormal"?"Outside normal":"Normal range")</td>
+              <td style="font-size:11px">@(r.MeasurementUnit ?? "—")</td>
+              <td>
+                @if(r.NormalAbnormal=="Abnormal"){
+                  <span class="ec-badge ec-badge-danger" style="font-size:9px">Abnormal</span>
+                }else{<span class="ec-badge ec-badge-success" style="font-size:9px">Normal</span>}
+              </td>
+              <td>
+                @if(r.IsReviewed){
+                  <div><span class="ec-badge ec-badge-success">✓ Reviewed</span><div style="font-size:9px;color:#6b7280;margin-top:1px">@r.ReviewedBy</div></div>
+                }else{
+                  <button id="rv-@r.Id" class="btn btn-ec-outline btn-sm" onclick="reviewResult('@r.Id')" style="font-size:10px;color:#dc2626;border-color:#dc2626">Mark Reviewed</button>
+                }
+              </td>
+              <td>
+                <button class="btn-view" onclick="viewResultDetail('@r.Id','@r.TestName')">View</button>
+              </td>
+            </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+  @if(!Model.Any()){
+    <div class="ec-card">
+      <div class="ec-card-body text-center py-5">
+        <i class="ti ti-chart-line" style="font-size:48px;opacity:.3;display:block;margin-bottom:12px;color:#004B8E"></i>
+        <div style="font-size:14px;font-weight:600">No diagnostic results on file</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:4px">Results will appear here when imported from diagnostic equipment.</div>
+      </div>
+    </div>
+  }
+}
+
+@section Scripts {
+<script>
+async function searchPt(q){
+  const drop = document.getElementById('ptDrop');
+  if(!drop||q.length<2){if(drop)drop.style.display='none';return;}
+  const r = await fetch('/Patient/Search?q='+encodeURIComponent(q));
+  const data = await r.json();
+  drop.innerHTML = data.map(p=>`<div onclick="window.location='/Diagnostics/PatientResults?patientId=${p.id}'" style="padding:10px 14px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''"><strong style="color:#004B8E">${p.fullName}</strong> <span style="color:#6b7280">${p.mRN}</span> <span style="color:#9ca3af;font-size:10px">${p.dOB||''}</span></div>`).join('');
+  drop.style.display = data.length?'block':'none';
+}
+document.addEventListener('click',e=>{const d=document.getElementById('ptDrop');if(d&&!e.target.closest('#ptSearch')&&!e.target.closest('#ptDrop'))d.style.display='none';});
+
+const csrf = ()=>document.querySelector('[name=__RequestVerificationToken]')?.value||'';
+
+async function reviewResult(id){
+  const r = await fetch('/Diagnostics/MarkReviewed',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':csrf()},body:JSON.stringify({id})});
+  const d = await r.json();
+  if(d.success){
+    const btn=document.getElementById('rv-'+id);
+    if(btn){btn.parentElement.innerHTML='<span class="ec-badge ec-badge-success">✓ Reviewed</span><div style="font-size:9px;color:#6b7280;margin-top:1px">'+d.reviewedBy+'</div>';}
+  }
+}
+function viewResultDetail(id,name){alert('Result detail for: '+name+'\n\nFull report viewer coming in next update.');}
+</script>
+}

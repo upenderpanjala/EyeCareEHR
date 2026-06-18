@@ -1,0 +1,27 @@
+@model EyeCareEHR.Web.Controllers.AdminDashVm
+@{ ViewData["Title"] = "Admin Dashboard"; }
+<div class="ec-kpi-grid">
+  <div class="ec-kpi kpi-accent"><div class="ec-kpi-icon"><i class="ti ti-users"></i></div><div class="ec-kpi-value">@Model.TotalPatients</div><div class="ec-kpi-label">Total Patients</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-calendar"></i></div><div class="ec-kpi-value">@Model.TodaysAppointments</div><div class="ec-kpi-label">Today's Appointments</div></div>
+  <div class="ec-kpi kpi-danger"><div class="ec-kpi-icon"><i class="ti ti-receipt"></i></div><div class="ec-kpi-value">@Model.OpenClaims</div><div class="ec-kpi-label">Open Claims</div></div>
+  <div class="ec-kpi kpi-success"><div class="ec-kpi-icon"><i class="ti ti-currency-dollar"></i></div><div class="ec-kpi-value">$@Model.TotalRevenueMTD.ToString("N0")</div><div class="ec-kpi-label">Revenue MTD</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-id-badge"></i></div><div class="ec-kpi-value">@Model.ActiveUsers</div><div class="ec-kpi-label">Active Staff</div></div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-md-4"><div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-layout-dashboard"></i>Quick Links</h2></div><div class="ec-card-body d-grid gap-2">
+    <a href="/Patient" class="btn btn-ec-primary"><i class="ti ti-users me-2"></i>Patient Records</a>
+    <a href="/Appointment/Calendar" class="btn btn-ec-accent"><i class="ti ti-calendar me-2"></i>Appointment Calendar</a>
+    <a href="/Billing/Claims" class="btn btn-ec-outline"><i class="ti ti-receipt me-2"></i>Billing & Claims</a>
+    <a href="/Admin/Staff" class="btn btn-ec-outline"><i class="ti ti-id-badge me-2"></i>Staff Management</a>
+    <a href="/Admin/Integration" class="btn btn-ec-outline"><i class="ti ti-arrows-exchange me-2"></i>FHIR / HL7 Integration</a>
+    <a href="/Admin/AuditLog" class="btn btn-ec-outline"><i class="ti ti-shield me-2"></i>HIPAA Audit Log</a>
+  </div></div></div>
+  <div class="col-md-8"><div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-chart-bar"></i>Module Overview</h2></div><div class="ec-card-body">
+    <div class="row g-2">
+      @foreach(var m in new[]{("Surgery/ASC","/Surgery","ti-scalpel"),("Telemedicine","/Telemedicine","ti-video"),("E-Prescribing","/Pharmacy","ti-pill"),("Patient Queue","/PMS/Queue","ti-list-numbers"),("Optical POS","/Optical","ti-eyeglass"),("Diagnostics","/Diagnostics/Equipment","ti-device-desktop-analytics"),("CDSS Alerts","/CDSS/Alerts","ti-alert-triangle"),("RCM / Prior Auth","/RCM/PriorAuths","ti-license"),("Patient Portal","/Portal/PendingRequests","ti-device-mobile"),("Retinal Imaging","/Imaging","ti-eye")})
+      {
+        <div class="col-6 col-lg-4"><a href="@m.Item2" class="btn btn-ec-outline w-100 text-start" style="font-size:12px"><i class="ti @m.Item3 me-2"></i>@m.Item1</a></div>
+      }
+    </div>
+  </div></div></div>
+</div>

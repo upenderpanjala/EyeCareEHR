@@ -1,0 +1,52 @@
+@model List<EyeCareEHR.Core.Entities.Appointment>
+@{
+    Layout = "_PortalLayout";
+    ViewData["Title"] = "Appointments";
+    var upcoming = Model.Where(a => a.ScheduledStart >= DateTime.Today && a.Status != "Cancelled").OrderBy(a => a.ScheduledStart).ToList();
+    var past = Model.Except(upcoming).OrderByDescending(a => a.ScheduledStart).ToList();
+}
+
+<h4 style="color:#004B8E;font-weight:700;margin-bottom:16px">My Appointments</h4>
+
+<div class="portal-card">
+    <h6 style="font-weight:700;color:#004B8E">Upcoming</h6>
+    @if (!upcoming.Any())
+    {
+        <div style="text-align:center;color:#6b7280;font-size:13px;padding:16px 0">No upcoming appointments scheduled.</div>
+    }
+    @foreach (var a in upcoming)
+    {
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0">
+            <div>
+                <div style="font-weight:600;font-size:13px">@a.ScheduledStart.ToString("dddd, MMMM d, yyyy")</div>
+                <div style="font-size:12px;color:#6b7280">@a.ScheduledStart.ToString("h:mm tt") — @a.AppointmentType @(a.Provider!=null ? " with " + a.Provider.FullName : "")</div>
+            </div>
+            <span class="badge bg-primary">@a.Status</span>
+        </div>
+    }
+</div>
+
+<div class="portal-card">
+    <h6 style="font-weight:700;color:#004B8E">Past Visits</h6>
+    @if (!past.Any())
+    {
+        <div style="text-align:center;color:#6b7280;font-size:13px;padding:16px 0">No past visits on file.</div>
+    }
+    else
+    {
+        <table class="table table-sm" style="font-size:12px">
+            <thead><tr><th>Date</th><th>Type</th><th>Provider</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var a in past)
+            {
+                <tr>
+                    <td>@a.ScheduledStart.ToString("MM/dd/yyyy")</td>
+                    <td>@a.AppointmentType</td>
+                    <td>@(a.Provider?.FullName ?? "—")</td>
+                    <td>@a.Status</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>

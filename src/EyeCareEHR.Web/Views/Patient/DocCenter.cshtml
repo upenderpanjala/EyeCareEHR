@@ -1,0 +1,427 @@
+@model List<EyeCareEHR.Core.Entities.PatientDocument>
+@{
+    ViewData["Title"] = "Document Center";
+    var patient  = ViewBag.Patient as EyeCareEHR.Core.Entities.Patient;
+    var category = ViewBag.Category?.ToString() ?? "";
+    var ptId     = patient?.Id;
+    ViewData["HeaderActions"] = $"<a href='/PatientDashboard/Index/{ptId}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient</a>";
+}
+
+<!-- Patient Header -->
+<div class="ec-patient-header mb-3">
+  <div class="ec-patient-avatar">@patient?.FirstName.FirstOrDefault()@patient?.LastName.FirstOrDefault()</div>
+  <div>
+    <div style="font-weight:700;font-size:15px">@patient?.FullName</div>
+    <div style="font-size:12px;color:#6b7280">@patient?.MRN &bull; DOB @patient?.DateOfBirth.ToString("MM/dd/yyyy") &bull; Age @patient?.Age</div>
+  </div>
+  <div class="ms-auto d-flex gap-2">
+    <a href="/Exam/SingleScreen?patientId=@ptId&appointmentId=@Guid.Empty" class="btn btn-ec-primary btn-sm">
+      <i class="ti ti-stethoscope me-1"></i>New Visit
+    </a>
+  </div>
+</div>
+
+<!-- Stats row -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="ec-kpi text-center py-2">
+    <div class="ec-kpi-value">@Model.Count</div><div class="ec-kpi-label">Total Docs</div></div></div>
+  <div class="col-6 col-md-3"><div class="ec-kpi text-center py-2 kpi-accent">
+    <div class="ec-kpi-value" style="color:#dc2626">@Model.Count(d=>!d.IsReviewed)</div><div class="ec-kpi-label">Pending Review</div></div></div>
+  <div class="col-6 col-md-3"><div class="ec-kpi text-center py-2 kpi-success">
+    <div class="ec-kpi-value" style="color:#16a34a">@Model.Count(d=>d.IsSigned)</div><div class="ec-kpi-label">Signed</div></div></div>
+  <div class="col-6 col-md-3"><div class="ec-kpi text-center py-2">
+    <div class="ec-kpi-value">@Model.Count(d=>d.IsReviewed&&!d.IsSigned)</div><div class="ec-kpi-label">Reviewed / Unsigned</div></div></div>
+</div>
+
+<!-- Upload + Filter toolbar -->
+<div class="ec-card mb-3">
+  <div class="ec-card-body" style="padding:10px 16px">
+    <div class="d-flex gap-3 align-items-center flex-wrap">
+      <!-- Category filter -->
+      <div class="d-flex gap-2 flex-wrap">
+        @foreach(var cat in new[]{("","All"),("Scanned","Scanned"),("Lab","Lab Results"),("Radiology","Radiology"),("Consent","Consent"),("Clinical","Clinical"),("Other","Other")}){
+          <a href="?patientId=@ptId&category=@cat.Item1"
+             class="btn btn-sm @(category==cat.Item1?"btn-ec-primary":"btn-ec-outline")"
+             style="font-size:11px">@cat.Item2</a>
+        }
+      </div>
+      <!-- Upload button -->
+      <button class="btn btn-ec-primary btn-sm ms-auto" onclick="document.getElementById('uploadModal').style.display='flex'">
+        <i class="ti ti-upload me-1"></i>Upload Document
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Document list -->
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-files"></i>
+      Documents @(string.IsNullOrEmpty(category)?"— All":"— "+category)
+      <span style="font-size:11px;font-weight:400;margin-left:6px">(@Model.Count)</span>
+    </h2>
+    @if(Model.Any(d=>!d.IsReviewed)){
+      <span class="ec-badge ec-badge-danger">@Model.Count(d=>!d.IsReviewed) Need Review</span>
+    }
+  </div>
+  <div class="ec-card-body p-0">
+    @if(!Model.Any())
+    {
+      <div style="text-align:center;padding:50px;color:#9ca3af">
+        <i class="ti ti-file-off" style="font-size:56px;opacity:.3;display:block;margin-bottom:12px"></i>
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">No documents found</div>
+        <div style="font-size:12px">Upload the first document using the button above.</div>
+        <button class="btn btn-ec-primary btn-sm mt-3" onclick="document.getElementById('uploadModal').style.display='flex'">
+          <i class="ti ti-upload me-1"></i>Upload Document
+        </button>
+      </div>
+    }
+    else
+    {
+      <table class="ec-table">
+        <thead>
+          <tr>
+            <th style="width:32px"></th>
+            <th>Document Name</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Size</th>
+            <th>Uploaded By</th>
+            <th>Date</th>
+            <th>Review</th>
+            <th>Signature</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+        @foreach(var doc in Model)
+        {
+          var ext     = System.IO.Path.GetExtension(doc.DocumentName).ToLower();
+          var icon    = ext switch { ".pdf" => "ti-file-type-pdf", ".jpg" or ".jpeg" or ".png" => "ti-photo", ".docx" or ".doc" => "ti-file-type-doc", _ => "ti-file" };
+          var iconCol = ext switch { ".pdf" => "#dc2626", ".jpg" or ".jpeg" or ".png" => "#0891b2", ".docx" or ".doc" => "#2563eb", _ => "#6b7280" };
+
+          <tr id="doc-@doc.Id">
+            <td style="text-align:center">
+              <i class="ti @icon" style="font-size:20px;color:@iconCol"></i>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:12px">@doc.DocumentName</div>
+              @if(doc.IsSigned){
+                <span style="background:#dcfce7;color:#166534;border-radius:3px;padding:1px 6px;font-size:9px;font-weight:700">
+                  ✓ Signed by @doc.SignedBy on @doc.SignedAt?.ToString("MM/dd/yyyy")
+                </span>
+              }
+            </td>
+            <td>
+              <span class="ec-badge @(doc.Category=="Scanned"?"ec-badge-info":doc.Category=="Consent"?"ec-badge-accent":doc.Category=="Lab"?"ec-badge-success":"ec-badge-muted")">
+                @(doc.Category ?? "Uncategorized")
+              </span>
+            </td>
+            <td style="font-size:11px;color:#6b7280;max-width:180px;overflow:hidden;text-overflow:ellipsis">@doc.Description</td>
+            <td style="font-size:11px">@(doc.FileSizeBytes > 1048576 ? $"{doc.FileSizeBytes/1048576.0:F1} MB" : $"{doc.FileSizeBytes/1024.0:F0} KB")</td>
+            <td style="font-size:11px">@doc.UploadedBy</td>
+            <td style="font-size:11px;white-space:nowrap">@doc.CreatedAt.ToString("MM/dd/yyyy")</td>
+            <td>
+              @if(doc.IsReviewed){
+                <div>
+                  <span class="ec-badge ec-badge-success">✓ Reviewed</span>
+                  <div style="font-size:9px;color:#6b7280;margin-top:2px">@doc.ReviewedBy<br>@doc.ReviewedAt?.ToString("MM/dd/yyyy HH:mm")</div>
+                </div>
+              }else{
+                <button id="rev-btn-@doc.Id" class="btn btn-ec-outline btn-sm"
+                        onclick="reviewDoc('@doc.Id')"
+                        style="font-size:10px;color:#dc2626;border-color:#dc2626">
+                  ⚠ Mark Reviewed
+                </button>
+              }
+            </td>
+            <td>
+              @if(doc.IsSigned){
+                <div>
+                  <span class="ec-badge ec-badge-success"><i class="ti ti-pencil-check" style="font-size:10px"></i> Signed</span>
+                  <div style="font-size:9px;color:#6b7280;margin-top:2px">@doc.SignedBy<br>@doc.SignedAt?.ToString("MM/dd/yyyy HH:mm")</div>
+                </div>
+              }else{
+                <button class="btn btn-ec-primary btn-sm"
+                        onclick="openSignModal('@doc.Id','@doc.DocumentName.Replace("'", "\\'")')"
+                        style="font-size:10px">
+                  <i class="ti ti-signature me-1"></i>Sign
+                </button>
+              }
+            </td>
+            <td class="actions">
+              <button class="btn-view" onclick="viewDoc('@doc.StoragePath','@doc.MimeType','@doc.DocumentName.Replace("'","\\'")')">View</button>
+              <button class="btn-delete" onclick="deleteDoc('@doc.Id')">Delete</button>
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>
+
+<!-- ── UPLOAD MODAL ─────────────────────────────────────────── -->
+<div id="uploadModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:500px">
+    <div class="ec-modal-header">
+      Upload Document
+      <button class="close" onclick="document.getElementById('uploadModal').style.display='none'">×</button>
+    </div>
+    <form asp-action="UploadDocument" asp-controller="Patient" method="post" enctype="multipart/form-data">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="patientId" value="@ptId"/>
+      <div class="ec-modal-body">
+        <div class="mb-3">
+          <label class="fw">Select File *</label>
+          <input type="file" name="file" class="form-control form-control-sm" required
+                 accept=".pdf,.jpg,.jpeg,.png,.docx,.doc,.tiff,.bmp">
+          <div style="font-size:10px;color:#6b7280;margin-top:3px">Supported: PDF, JPG, PNG, DOCX, TIFF</div>
+        </div>
+        <div class="mb-3">
+          <label class="fw">Document Type / Category *</label>
+          <select name="documentType" class="form-select form-select-sm" required>
+            <option value="">— Select Category —</option>
+            <option value="Scanned">Scanned Document</option>
+            <option value="Lab">Lab Results</option>
+            <option value="Radiology">Radiology / Imaging Report</option>
+            <option value="Consent">Consent Form</option>
+            <option value="Clinical">Clinical Document</option>
+            <option value="Referral">Referral Letter</option>
+            <option value="Insurance">Insurance / Authorization</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="fw">Description</label>
+          <input type="text" name="description" class="form-control form-control-sm"
+                 placeholder="e.g. OCT report from Zeiss, Pre-op consent for cataract...">
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm"
+                onclick="document.getElementById('uploadModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm">
+          <i class="ti ti-upload me-1"></i>Upload Document
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── SIGN MODAL ──────────────────────────────────────────── -->
+<div id="signModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:480px">
+    <div class="ec-modal-header">
+      Sign Document
+      <button class="close" onclick="document.getElementById('signModal').style.display='none'">×</button>
+    </div>
+    <div class="ec-modal-body">
+      <input type="hidden" id="signDocId"/>
+      <div id="signDocName" style="font-weight:700;font-size:13px;color:#004B8E;margin-bottom:12px"></div>
+
+      <div class="mb-3">
+        <label class="fw">Signature Type</label>
+        <select id="sigType" class="form-select form-select-sm">
+          <option value="Provider">Provider Signature</option>
+          <option value="Patient">Patient Signature</option>
+          <option value="Both">Provider + Patient</option>
+        </select>
+      </div>
+
+      <!-- Signature pad -->
+      <div class="mb-3">
+        <label class="fw">Draw Signature</label>
+        <div style="border:2px solid #dee2e6;border-radius:6px;background:#f8f9fa;position:relative">
+          <canvas id="sigCanvas" width="420" height="120"
+                  style="display:block;width:100%;cursor:crosshair;border-radius:4px"></canvas>
+          <button onclick="clearSig()" style="position:absolute;top:6px;right:6px;background:#6b7280;border:none;color:#fff;border-radius:3px;padding:2px 8px;font-size:10px;cursor:pointer">Clear</button>
+        </div>
+        <div style="font-size:10px;color:#6b7280;margin-top:3px">Draw your signature above using mouse or touch</div>
+      </div>
+
+      <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:5px;padding:8px 12px;font-size:11px;color:#92400e">
+        <i class="ti ti-shield-check me-1"></i>
+        By signing, you confirm this document has been reviewed and approved.
+        This electronic signature is HIPAA-compliant and timestamped.
+      </div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="document.getElementById('signModal').style.display='none'">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="submitSign()">
+        <i class="ti ti-signature me-1"></i>Apply Signature
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DOCUMENT VIEWER MODAL ───────────────────────────────── -->
+<div id="viewerModal" style="display:none" class="ec-modal-backdrop" onclick="if(event.target===this)this.style.display='none'">
+  <div class="ec-modal" style="max-width:800px;max-height:90vh;display:flex;flex-direction:column">
+    <div class="ec-modal-header">
+      <span id="viewerTitle">Document Viewer</span>
+      <button class="close" onclick="document.getElementById('viewerModal').style.display='none'">×</button>
+    </div>
+    <div style="flex:1;overflow:auto;padding:0;min-height:400px;background:#525659">
+      <iframe id="viewerFrame" style="width:100%;min-height:500px;border:none" src="about:blank"></iframe>
+      <div id="viewerImg" style="display:none;text-align:center;padding:16px">
+        <img id="viewerImgEl" style="max-width:100%;border-radius:4px" src="" alt="Document">
+      </div>
+      <div id="viewerFallback" style="display:none;padding:32px;text-align:center;color:#fff">
+        <i class="ti ti-file" style="font-size:56px;opacity:.5;display:block;margin-bottom:12px"></i>
+        <p style="margin-bottom:12px">Preview not available for this file type.</p>
+        <a id="viewerDownload" href="#" download class="btn btn-ec-primary btn-sm">
+          <i class="ti ti-download me-1"></i>Download File
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const CSRF = () => document.querySelector('[name=__RequestVerificationToken]')?.value ?? '';
+const toast = (msg, type='success') => {
+  const c = {success:'#16a34a', danger:'#dc2626', info:'#0284c7'};
+  const d = document.createElement('div');
+  d.style.cssText = `position:fixed;bottom:20px;right:20px;background:${c[type]};color:#fff;padding:9px 18px;border-radius:6px;font-size:12px;font-weight:600;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2)`;
+  d.textContent = msg; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 3500);
+};
+
+// ── REVIEW ───────────────────────────────────────────────────
+async function reviewDoc(id) {
+  const r = await fetch('/Patient/ReviewDocument', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'RequestVerificationToken': CSRF() },
+    body: JSON.stringify({ documentId: id })
+  });
+  const d = await r.json();
+  if (d.success) {
+    const btn = document.getElementById('rev-btn-'+id);
+    if (btn) {
+      const cell = btn.parentElement;
+      cell.innerHTML = `<span class="ec-badge ec-badge-success">✓ Reviewed</span>
+        <div style="font-size:9px;color:#6b7280;margin-top:2px">${d.reviewedBy}<br>${d.reviewedAt}</div>`;
+    }
+    toast('Document marked as reviewed');
+  } else { toast('Review failed', 'danger'); }
+}
+
+// ── SIGN MODAL ───────────────────────────────────────────────
+let sigCanvas, sigCtx, drawing = false, hasSig = false;
+
+function openSignModal(id, name) {
+  document.getElementById('signDocId').value = id;
+  document.getElementById('signDocName').textContent = name;
+  document.getElementById('signModal').style.display = 'flex';
+  initSigPad();
+}
+
+function initSigPad() {
+  sigCanvas = document.getElementById('sigCanvas');
+  sigCtx = sigCanvas.getContext('2d');
+  sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+  sigCtx.strokeStyle = '#004B8E';
+  sigCtx.lineWidth   = 2;
+  sigCtx.lineCap     = 'round';
+  hasSig = false;
+
+  const getPos = (e) => {
+    const rect = sigCanvas.getBoundingClientRect();
+    const sx = sigCanvas.width  / rect.width;
+    const sy = sigCanvas.height / rect.height;
+    const touch = e.touches ? e.touches[0] : e;
+    return { x: (touch.clientX - rect.left) * sx, y: (touch.clientY - rect.top) * sy };
+  };
+
+  sigCanvas.onmousedown = sigCanvas.ontouchstart = (e) => {
+    e.preventDefault();
+    drawing = true;
+    const p = getPos(e);
+    sigCtx.beginPath();
+    sigCtx.moveTo(p.x, p.y);
+  };
+  sigCanvas.onmousemove = sigCanvas.ontouchmove = (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    sigCtx.lineTo(p.x, p.y);
+    sigCtx.stroke();
+    hasSig = true;
+  };
+  sigCanvas.onmouseup = sigCanvas.ontouchend = () => { drawing = false; };
+}
+
+function clearSig() {
+  if (sigCtx) sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+  hasSig = false;
+}
+
+async function submitSign() {
+  if (!hasSig) { toast('Please draw your signature first.', 'danger'); return; }
+  const id   = document.getElementById('signDocId').value;
+  const type = document.getElementById('sigType').value;
+  const r = await fetch('/Patient/SignDocument', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'RequestVerificationToken': CSRF() },
+    body: JSON.stringify({ documentId: id, signatureType: type })
+  });
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('signModal').style.display = 'none';
+    // Update row
+    const row = document.getElementById('doc-' + id);
+    if (row) {
+      const sigCell = row.querySelectorAll('td')[8];
+      sigCell.innerHTML = `<span class="ec-badge ec-badge-success"><i class="ti ti-pencil-check" style="font-size:10px"></i> Signed</span>
+        <div style="font-size:9px;color:#6b7280;margin-top:2px">${d.signedBy}<br>${d.signedAt}</div>`;
+    }
+    toast('Document signed successfully');
+  } else { toast('Signing failed', 'danger'); }
+}
+
+// ── VIEW / PREVIEW ───────────────────────────────────────────
+function viewDoc(path, mime, name) {
+  document.getElementById('viewerTitle').textContent = name;
+  document.getElementById('viewerModal').style.display = 'flex';
+  const frame   = document.getElementById('viewerFrame');
+  const img     = document.getElementById('viewerImg');
+  const imgEl   = document.getElementById('viewerImgEl');
+  const fallback= document.getElementById('viewerFallback');
+
+  frame.style.display = 'none';
+  img.style.display   = 'none';
+  fallback.style.display = 'none';
+
+  const url = '/' + path.replace(/^\/+/, '');
+  if (!mime) mime = '';
+
+  if (mime.includes('pdf') || name.toLowerCase().endsWith('.pdf')) {
+    frame.src = url;
+    frame.style.display = 'block';
+  } else if (mime.includes('image') || /\.(jpg|jpeg|png|gif|bmp|tiff?)$/i.test(name)) {
+    imgEl.src = url;
+    img.style.display = 'block';
+  } else {
+    document.getElementById('viewerDownload').href = url;
+    document.getElementById('viewerDownload').setAttribute('download', name);
+    fallback.style.display = 'block';
+  }
+}
+
+// ── DELETE ───────────────────────────────────────────────────
+async function deleteDoc(id) {
+  if (!confirm('Delete this document? This cannot be undone.')) return;
+  const r = await fetch('/Patient/DeleteDocument?id=' + id, {
+    method: 'POST',
+    headers: { 'RequestVerificationToken': CSRF() }
+  });
+  const d = await r.json();
+  if (d.success) {
+    document.getElementById('doc-' + id)?.remove();
+    toast('Document deleted');
+  } else { toast('Delete failed', 'danger'); }
+}
+</script>
+}

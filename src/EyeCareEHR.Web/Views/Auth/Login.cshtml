@@ -1,0 +1,94 @@
+@model EyeCareEHR.Web.Controllers.LoginVm
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — VisionCare EHR</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" />
+    <link rel="stylesheet" href="~/css/eyecare.css" asp-append-version="true" />
+    <style>
+        body { min-height:100vh; display:flex; align-items:center; justify-content:center; background: linear-gradient(135deg,#003366 0%,#004B8E 50%,#1a6db5 100%); }
+        .login-card { background:#fff; border-radius:16px; padding:48px 40px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+        .login-logo { display:flex; align-items:center; gap:12px; margin-bottom:32px; }
+        .login-logo-icon { width:48px; height:48px; background:#F68026; border-radius:12px; display:flex; align-items:center; justify-content:center; }
+        .login-logo-icon i { font-size:24px; color:#fff; }
+        .login-input { height:48px; font-size:14px; border:1.5px solid #e5e7eb; border-radius:8px; padding:0 16px 0 44px; width:100%; outline:none; transition:all .2s; background:#f9fafb; }
+        .login-input:focus { border-color:#004B8E; background:#fff; box-shadow:0 0 0 3px rgba(0,75,142,.1); }
+        .input-wrap { position:relative; margin-bottom:16px; }
+        .input-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#9ca3af; font-size:18px; }
+        .btn-login { height:48px; font-size:15px; font-weight:600; background:#004B8E; border:none; border-radius:8px; color:#fff; width:100%; transition:all .2s; letter-spacing:.2px; }
+        .btn-login:hover { background:#003366; transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,75,142,.3); }
+        .divider { display:flex; align-items:center; gap:12px; margin:20px 0; color:#9ca3af; font-size:12px; }
+        .divider::before, .divider::after { content:''; flex:1; height:1px; background:#e5e7eb; }
+        .btn-sso { height:44px; font-size:13px; font-weight:500; border:1.5px solid #e5e7eb; border-radius:8px; background:#fff; width:100%; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; transition:all .2s; color:#374151; }
+        .btn-sso:hover { border-color:#d1d5db; background:#f9fafb; }
+        .hipaa-badge { display:flex; align-items:center; gap:6px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:8px 12px; font-size:11px; color:#14532d; margin-bottom:24px; }
+    </style>
+</head>
+<body>
+<div class="login-card">
+    <div class="login-logo">
+        <div class="login-logo-icon"><i class="ti ti-eye"></i></div>
+        <div>
+            <div style="font-size:20px;font-weight:700;color:#004B8E;letter-spacing:-.3px">VisionCare EHR</div>
+            <div style="font-size:11px;color:#9ca3af;letter-spacing:.5px;text-transform:uppercase">Enterprise Eye Care Platform</div>
+        </div>
+    </div>
+
+    <div class="hipaa-badge">
+        <i class="ti ti-shield-check" style="color:#16a34a;font-size:16px"></i>
+        HIPAA Compliant · SOC 2 Certified · End-to-End Encrypted
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:#991b1b">
+            <i class="ti ti-alert-circle" style="vertical-align:-2px"></i>
+            @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+        </div>
+    }
+
+    <form method="post" asp-controller="Auth" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">
+        @Html.AntiForgeryToken()
+
+        <div class="input-wrap">
+            <i class="ti ti-mail input-icon"></i>
+            <input type="email" name="Email" class="login-input" placeholder="Email address" required autocomplete="username" value="@Model.Email" />
+        </div>
+        <div class="input-wrap">
+            <i class="ti ti-lock input-icon"></i>
+            <input type="password" name="Password" id="password-field" class="login-input" placeholder="Password" required autocomplete="current-password" />
+            <button type="button" onclick="togglePwd()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#9ca3af;cursor:pointer;padding:0"><i class="ti ti-eye" id="pwd-icon"></i></button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;font-size:13px">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#374151">
+                <input type="checkbox" name="RememberMe" style="accent-color:#004B8E" /> Remember me
+            </label>
+            <a href="/Auth/ForgotPassword" style="color:#F68026;text-decoration:none;font-weight:500">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-login">Sign In</button>
+    </form>
+
+    <p style="text-align:center;font-size:11px;color:#9ca3af;margin-top:24px">
+        Protected by 256-bit AES encryption &amp; multi-factor authentication
+    </p>
+</div>
+
+<script>
+function togglePwd() {
+    const f = document.getElementById('password-field');
+    const i = document.getElementById('pwd-icon');
+    if (f.type === 'password') { f.type = 'text'; i.className = 'ti ti-eye-off'; }
+    else { f.type = 'password'; i.className = 'ti ti-eye'; }
+}
+</script>
+</body>
+</html>

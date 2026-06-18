@@ -1,0 +1,46 @@
+@model EyeCareEHR.Core.Entities.Claim
+@{ ViewData["Title"] = "Claim Detail"; 
+    ViewData["HeaderActions"] = "<a href=\'/Billing/Claims\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back to Claims</a>";
+}
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-receipt"></i>Claim @(Model.ClaimNumber??"Draft")</h2>
+      <span class="ec-badge @(Model.Status=="Paid"?"ec-badge-success":Model.Status=="Denied"?"ec-badge-danger":Model.Status=="Submitted"?"ec-badge-primary":"ec-badge-muted")">@Model.Status</span>
+    </div><div class="ec-card-body">
+      <div class="row g-2 mb-3" style="font-size:13px">
+        <div class="col-6"><strong>Patient:</strong> @Model.Encounter?.Patient?.FullName (@Model.Encounter?.Patient?.MRN)</div>
+        <div class="col-6"><strong>Service Date:</strong> @Model.ServiceDate.ToString("MM/dd/yyyy")</div>
+        <div class="col-6"><strong>Insurance:</strong> @Model.InsurancePlan?.PayerName</div>
+        <div class="col-6"><strong>Auth #:</strong> @(Model.AuthorizationNumber??"—")</div>
+      </div>
+      <table class="ec-table mb-3"><thead><tr><th>CPT</th><th>Description</th><th>Qty</th><th>Charge</th><th>Paid</th></tr></thead>
+      <tbody>@foreach(var l in Model.ClaimLines){<tr><td><strong>@l.CPTCode</strong></td><td>@l.Description</td><td>@l.Quantity</td><td>$@l.TotalCharge.ToString("N2")</td><td>$@l.PaidAmount.ToString("N2")</td></tr>}</tbody>
+      </table>
+      <div class="d-flex gap-4 fw-bold" style="font-size:13px">
+        <span>Total: $@Model.TotalCharges.ToString("N2")</span>
+        <span>Insurance Paid: $@Model.InsurancePayment.ToString("N2")</span>
+        <span class="text-danger">Balance: $@Model.Balance.ToString("N2")</span>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-cash"></i>Post Payment</h2></div><div class="ec-card-body">
+      <form asp-controller="Billing" asp-action="PostPayment" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ClaimId" value="@Model.Id">
+        <input type="hidden" name="PatientId" value="@Model.PatientId">
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">Amount</label><input type="number" name="Amount" step="0.01" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">Payment Type</label><select name="PaymentType" class="form-select form-select-sm"><option>Insurance</option><option>Patient</option><option>Adjustment</option></select></div>
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">Method</label><select name="PaymentMethod" class="form-select form-select-sm"><option>Check</option><option>EFT</option><option>Credit Card</option><option>Cash</option></select></div>
+        <div class="mb-3"><label class="form-label fw-bold" style="font-size:12px">Reference #</label><input type="text" name="ReferenceNumber" class="form-control form-control-sm"></div>
+        <input type="hidden" name="PaymentDate" value="@DateTime.Today.ToString("yyyy-MM-dd")">
+        <button type="submit" class="btn btn-ec-primary w-100 btn-sm">Post Payment</button>
+      </form>
+    </div></div>
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-history"></i>Payment History</h2></div><div class="ec-card-body p-0">
+      <table class="ec-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th></tr></thead><tbody>
+      @foreach(var p in Model.Payments){<tr><td>@p.PaymentDate.ToString("MM/dd/yyyy")</td><td>@p.PaymentType</td><td>$@p.Amount.ToString("N2")</td></tr>}
+      @if(!Model.Payments.Any()){<tr><td colspan="3" class="text-center text-muted py-3">No payments</td></tr>}
+      </tbody></table></div></div>
+  </div>
+</div>

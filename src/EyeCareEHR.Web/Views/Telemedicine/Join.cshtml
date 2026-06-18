@@ -1,0 +1,413 @@
+@model EyeCareEHR.Core.Entities.TelemedicineSession
+@{
+    ViewData["Title"] = "Telemedicine — " + Model.Patient?.FullName;
+    Layout = null; // Full-screen video room
+    var ptName  = Model.Patient?.FullName ?? "Patient";
+    var ptMRN   = Model.Patient?.MRN ?? "";
+    var ptDOB   = Model.Patient?.DateOfBirth.ToString("MM/dd/yyyy") ?? "";
+    var provider = User.Identity?.Name?.Split('@')[0] ?? "Provider";
+    var roomName = $"visioncare-{Model.Id.ToString("N")[..12]}";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Telemedicine — @ptName</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',sans-serif;background:#0f172a;color:#fff;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── TOP BAR ── */
+.tele-bar{background:#1e293b;padding:8px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);flex-shrink:0;height:52px;}
+.tele-logo{background:#004B8E;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:#fff;}
+.tele-pt{display:flex;flex-direction:column;}
+.tele-pt .name{font-size:13px;font-weight:700;color:#fff;}
+.tele-pt .meta{font-size:10px;color:rgba(255,255,255,.5);}
+.tele-timer{background:rgba(220,38,38,.15);border:1px solid rgba(220,38,38,.4);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700;color:#f87171;margin-left:auto;}
+.tele-status{background:rgba(22,163,74,.15);border:1px solid rgba(22,163,74,.4);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;color:#4ade80;}
+
+/* ── MAIN LAYOUT ── */
+.tele-body{flex:1;display:grid;grid-template-columns:1fr 320px;overflow:hidden;}
+
+/* ── VIDEO AREA ── */
+.video-area{background:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.video-main{width:100%;height:100%;object-fit:cover;display:none;}
+.video-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:100%;width:100%;}
+.pt-avatar-lg{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#004B8E,#1e40af);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff;border:4px solid rgba(255,255,255,.2);}
+.connecting-ring{position:absolute;width:140px;height:140px;border-radius:50%;border:2px solid rgba(246,128,38,.4);animation:pulse 2s infinite;}
+@@keyframes pulse{0%{transform:scale(1);opacity:.8}50%{transform:scale(1.15);opacity:.3}100%{transform:scale(1);opacity:.8}}
+/* Self-view (PIP) */
+.self-view{position:absolute;bottom:16px;right:16px;width:180px;height:130px;background:#1e293b;border-radius:8px;border:2px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:move;}
+.self-view video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+.self-label{position:absolute;bottom:4px;left:6px;font-size:9px;background:rgba(0,0,0,.6);color:#fff;border-radius:2px;padding:1px 5px;}
+
+/* ── CONTROLS BAR ── */
+.tele-controls{position:absolute;bottom:0;left:0;right:340px;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:20px 0 14px;display:flex;align-items:center;justify-content:center;gap:14px;}
+.ctrl-btn{width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;transition:all .15s;}
+.ctrl-btn.on {background:rgba(255,255,255,.15);color:#fff;}
+.ctrl-btn.on:hover{background:rgba(255,255,255,.25);}
+.ctrl-btn.off{background:rgba(220,38,38,.8);color:#fff;}
+.ctrl-btn.end{background:#dc2626;color:#fff;width:56px;height:56px;font-size:22px;}
+.ctrl-btn.end:hover{background:#b91c1c;}
+.ctrl-label{font-size:9px;color:rgba(255,255,255,.6);margin-top:3px;text-align:center;}
+.ctrl-wrap{display:flex;flex-direction:column;align-items:center;}
+
+/* ── SIDE PANEL ── */
+.side-panel{background:#1e293b;border-left:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;overflow:hidden;}
+.side-tabs{display:flex;border-bottom:1px solid rgba(255,255,255,.1);}
+.side-tab{flex:1;padding:10px;font-size:11px;font-weight:600;cursor:pointer;text-align:center;color:rgba(255,255,255,.5);border-bottom:2px solid transparent;transition:.15s;}
+.side-tab.active{color:#F68026;border-bottom-color:#F68026;background:rgba(246,128,38,.06);}
+.side-content{flex:1;overflow-y:auto;padding:12px;}
+
+/* Patient info card */
+.pt-card{background:rgba(255,255,255,.05);border-radius:6px;padding:10px;margin-bottom:10px;}
+.pt-card .pt-name{font-weight:700;font-size:13px;margin-bottom:4px;}
+.pt-card .pt-row{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.6);padding:2px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+.pt-card .pt-row:last-child{border:none;}
+
+/* Chat */
+.chat-msgs{height:200px;overflow-y:auto;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;}
+.chat-msg{background:rgba(255,255,255,.07);border-radius:5px;padding:6px 8px;font-size:11px;}
+.chat-msg .msg-who{font-weight:700;color:#F68026;font-size:10px;margin-bottom:2px;}
+.chat-msg.mine{background:rgba(0,75,142,.3);align-self:flex-end;max-width:85%;}
+.chat-msg.mine .msg-who{color:#60a5fa;}
+.chat-input-row{display:flex;gap:6px;}
+.chat-input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:5px;color:#fff;padding:6px 9px;font-size:11px;outline:none;}
+.chat-input::placeholder{color:rgba(255,255,255,.3);}
+.chat-send{background:#004B8E;border:none;color:#fff;border-radius:5px;padding:0 12px;cursor:pointer;font-size:14px;}
+
+/* Notes */
+.notes-area{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:5px;color:#fff;padding:8px;font-size:11px;resize:none;outline:none;line-height:1.5;}
+.notes-area::placeholder{color:rgba(255,255,255,.25);}
+.save-notes-btn{width:100%;background:#16a34a;border:none;color:#fff;border-radius:5px;padding:7px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;}
+
+/* Alert bar */
+.alert-bar{background:rgba(246,128,38,.15);border:1px solid rgba(246,128,38,.3);border-radius:5px;padding:6px 10px;font-size:11px;color:#fed7aa;margin-bottom:8px;display:none;}
+.alert-bar.show{display:block;}
+
+/* Vital badges */
+.vital-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+.vital{background:rgba(255,255,255,.07);border-radius:5px;padding:5px 9px;font-size:10px;text-align:center;flex:1;}
+.vital .v-val{font-size:16px;font-weight:800;color:#F68026;}
+.vital .v-lbl{color:rgba(255,255,255,.5);font-size:9px;margin-top:1px;}
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div class="tele-bar">
+  <div class="tele-logo">VisionCare EHR</div>
+  <div style="width:1px;height:28px;background:rgba(255,255,255,.1)"></div>
+  <div class="tele-pt">
+    <div class="name">@ptName</div>
+    <div class="meta">@ptMRN &bull; DOB @ptDOB</div>
+  </div>
+  <div class="tele-status"><i class="ti ti-circle-filled" style="font-size:8px;margin-right:4px"></i>Session Active</div>
+  <div class="tele-timer" id="sessionTimer">00:00</div>
+  <div style="margin-left:8px;font-size:12px;color:rgba(255,255,255,.4)">Provider: @provider</div>
+  <a href="/Telemedicine" style="margin-left:12px;color:rgba(255,255,255,.4);text-decoration:none;font-size:12px">← Back</a>
+</div>
+
+<!-- ── MAIN BODY ── -->
+<div class="tele-body">
+
+  <!-- Video Area -->
+  <div class="video-area" id="videoArea">
+
+    <!-- Connecting placeholder -->
+    <div class="video-placeholder" id="videoPlaceholder">
+      <div style="position:relative;display:flex;align-items:center;justify-content:center">
+        <div class="connecting-ring"></div>
+        <div class="pt-avatar-lg">@ptName.Split(' ').Select(w=>w.FirstOrDefault().ToString()).Take(2).Aggregate("", (a,b)=>a+b)</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:4px">@ptName</div>
+        <div id="connStatus" style="font-size:12px;color:rgba(255,255,255,.5)">Waiting for patient to join...</div>
+      </div>
+      <div id="alertBar" class="alert-bar" style="max-width:380px;text-align:center">
+        Patient has not yet joined. You can send them the link via the side panel.
+      </div>
+    </div>
+
+    <!-- Self-view PIP -->
+    <div class="self-view" id="selfView">
+      <video id="selfVideo" autoplay muted playsinline></video>
+      <span class="self-label">You (@provider)</span>
+    </div>
+
+    <!-- Controls overlay -->
+    <div class="tele-controls">
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn on" id="btnMic" onclick="toggleMic()" title="Mute/Unmute">
+          <i class="ti ti-microphone" id="micIcon"></i>
+        </button>
+        <div class="ctrl-label">Mic</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn on" id="btnCam" onclick="toggleCam()" title="Camera On/Off">
+          <i class="ti ti-camera" id="camIcon"></i>
+        </button>
+        <div class="ctrl-label">Camera</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn on" id="btnScreen" onclick="shareScreen()" title="Share Screen">
+          <i class="ti ti-screen-share" id="screenIcon"></i>
+        </button>
+        <div class="ctrl-label">Share</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn on" onclick="switchTab('chat')" title="Chat">
+          <i class="ti ti-message-circle"></i>
+        </button>
+        <div class="ctrl-label">Chat</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn end" onclick="confirmEnd()" title="End Session">
+          <i class="ti ti-phone-off"></i>
+        </button>
+        <div class="ctrl-label" style="color:#f87171">End</div>
+      </div>
+    </div>
+
+  </div><!-- /video-area -->
+
+  <!-- ── SIDE PANEL ── -->
+  <div class="side-panel">
+    <div class="side-tabs">
+      <div class="side-tab active" onclick="switchTab('patient')" id="tab-patient">Patient</div>
+      <div class="side-tab" onclick="switchTab('notes')"   id="tab-notes">Notes</div>
+      <div class="side-tab" onclick="switchTab('chat')"    id="tab-chat">Chat</div>
+    </div>
+
+    <!-- PATIENT TAB -->
+    <div class="side-content" id="content-patient">
+      <div class="pt-card">
+        <div class="pt-name">@ptName</div>
+        @foreach(var row in new[]{
+          ("MRN",       ptMRN),
+          ("DOB",       ptDOB),
+          ("Phone",     Model.Patient?.Phone ?? "—"),
+          ("Insurance", Model.Patient?.Insurances?.FirstOrDefault()?.InsurancePlan?.PayerName ?? "—"),
+          ("Session",   Model.SessionType ?? "Follow-Up"),
+          ("Provider",  provider),
+        }){
+          <div class="pt-row"><span>@row.Item1</span><span style="color:#fff;font-weight:600">@row.Item2</span></div>
+        }
+      </div>
+
+      <!-- Session link to share -->
+      <div style="background:rgba(255,255,255,.05);border-radius:6px;padding:9px;margin-bottom:10px">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;margin-bottom:5px">Patient Join Link</div>
+        <div id="joinLink" style="font-size:10px;color:#60a5fa;word-break:break-all;margin-bottom:6px">
+          https://telemedicine.visioncareehr.com/join/@Model.Id
+        </div>
+        <div style="display:flex;gap:5px">
+          <button onclick="copyLink()" style="flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:4px;padding:5px;font-size:10px;cursor:pointer;font-weight:600">Copy Link</button>
+          <button onclick="sendSMS()" style="flex:1;background:#004B8E;border:none;color:#fff;border-radius:4px;padding:5px;font-size:10px;cursor:pointer;font-weight:600">Send SMS</button>
+        </div>
+      </div>
+
+      <!-- Problem list -->
+      <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:5px">Active Diagnoses</div>
+      @foreach(var dx in (Model.Patient?.ProblemList ?? new List<EyeCareEHR.Core.Entities.PatientDiagnosis>()).Where(p=>p.Status=="Active").Take(5))
+      {
+        <div style="background:rgba(255,255,255,.05);border-radius:4px;padding:4px 8px;margin-bottom:3px;font-size:11px">
+          <span style="color:#F68026;font-weight:700;font-family:monospace">@dx.ICD10Code</span>
+          <span style="color:rgba(255,255,255,.7);margin-left:6px">@dx.Description</span>
+        </div>
+      }
+
+      <!-- Vital signs -->
+      <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.4);text-transform:uppercase;margin:10px 0 5px">Record Vitals</div>
+      <div class="vital-row">
+        <div class="vital"><div class="v-val" id="vBP">—</div><div class="v-lbl">Blood Pressure</div></div>
+        <div class="vital"><div class="v-val" id="vHR">—</div><div class="v-lbl">Heart Rate</div></div>
+        <div class="vital"><div class="v-val" id="vSPO2">—</div><div class="v-lbl">SpO2</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:8px">
+        <input type="text" id="inBP" placeholder="120/80" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:4px;color:#fff;padding:4px 6px;font-size:10px;outline:none">
+        <input type="number" id="inHR" placeholder="72" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:4px;color:#fff;padding:4px 6px;font-size:10px;outline:none">
+        <input type="number" id="inSPO2" placeholder="99" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:4px;color:#fff;padding:4px 6px;font-size:10px;outline:none">
+      </div>
+      <button onclick="recordVitals()" style="width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:4px;padding:5px;font-size:10px;cursor:pointer;font-weight:600;margin-bottom:8px">Record Vitals</button>
+
+      <!-- Actions -->
+      <a href="/PatientDashboard/Index/@Model.PatientId" style="display:block;text-align:center;background:rgba(0,75,142,.4);border:1px solid rgba(0,75,142,.6);color:#93c5fd;border-radius:5px;padding:7px;font-size:11px;text-decoration:none;margin-bottom:4px">
+        <i class="ti ti-layout-dashboard"></i> Open Patient Dashboard
+      </a>
+      <a href="/Exam/SingleScreen?patientId=@Model.PatientId&appointmentId=@Guid.Empty" style="display:block;text-align:center;background:rgba(246,128,38,.2);border:1px solid rgba(246,128,38,.4);color:#fed7aa;border-radius:5px;padding:7px;font-size:11px;text-decoration:none">
+        <i class="ti ti-stethoscope"></i> Start Clinical Note
+      </a>
+    </div><!-- /patient tab -->
+
+    <!-- NOTES TAB -->
+    <div class="side-content" id="content-notes" style="display:none">
+      <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:6px">Session Notes</div>
+      <textarea id="sessionNotes" class="notes-area" rows="12"
+                placeholder="Chief complaint, findings, assessment, plan...&#10;&#10;CC: &#10;HPI: &#10;Assessment: &#10;Plan: &#10;Follow-up: ">@Model.SessionNotes</textarea>
+      <button class="save-notes-btn" onclick="saveNotes()"><i class="ti ti-device-floppy me-1"></i>Save Notes</button>
+      <div id="notesSaved" style="display:none;text-align:center;font-size:10px;color:#4ade80;margin-top:4px">✓ Notes saved</div>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div class="side-content" id="content-chat" style="display:none">
+      <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:6px">In-Session Chat</div>
+      <div class="chat-msgs" id="chatMsgs">
+        <div class="chat-msg">
+          <div class="msg-who">System</div>
+          <div>Session started. Messages are private and HIPAA-compliant.</div>
+        </div>
+        <div class="chat-msg mine">
+          <div class="msg-who">You (@provider)</div>
+          <div>Hello @ptName! I can see you've joined. How are you feeling today?</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" class="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="chat-send" onclick="sendChat()"><i class="ti ti-send"></i></button>
+      </div>
+    </div>
+
+  </div><!-- /side-panel -->
+</div><!-- /tele-body -->
+
+@Html.AntiForgeryToken()
+<script>
+const SESSION_ID = '@Model.Id';
+const csrf = () => document.querySelector('[name=__RequestVerificationToken]')?.value || '';
+
+// ── TIMER ──────────────────────────────────────────────────────
+let secs = 0;
+const timerEl = document.getElementById('sessionTimer');
+setInterval(()=>{
+  secs++;
+  const m = String(Math.floor(secs/60)).padStart(2,'0');
+  const s = String(secs%60).padStart(2,'0');
+  timerEl.textContent = m+':'+s;
+}, 1000);
+
+// After 10s show "waiting" alert
+setTimeout(()=>{
+  document.getElementById('alertBar').style.display='block';
+  document.getElementById('connStatus').textContent='Patient not yet connected — send them the link';
+},10000);
+
+// ── CAMERA / MIC ───────────────────────────────────────────────
+let localStream = null;
+let micOn = true, camOn = true;
+
+async function startCamera(){
+  try{
+    localStream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+    const vid = document.getElementById('selfVideo');
+    vid.srcObject = localStream;
+    document.getElementById('selfView').style.display = 'block';
+  }catch(e){
+    console.warn('Camera/mic not available:', e.message);
+    document.getElementById('selfView').innerHTML = '<div style="color:rgba(255,255,255,.4);font-size:11px;padding:8px;text-align:center"><i class="ti ti-camera-off" style="font-size:24px;display:block;margin-bottom:4px"></i>Camera unavailable</div>';
+  }
+}
+
+function toggleMic(){
+  micOn = !micOn;
+  if(localStream) localStream.getAudioTracks().forEach(t=>t.enabled=micOn);
+  document.getElementById('btnMic').className = 'ctrl-btn ' + (micOn?'on':'off');
+  document.getElementById('micIcon').className = micOn ? 'ti ti-microphone' : 'ti ti-microphone-off';
+}
+
+function toggleCam(){
+  camOn = !camOn;
+  if(localStream) localStream.getVideoTracks().forEach(t=>t.enabled=camOn);
+  document.getElementById('btnCam').className = 'ctrl-btn ' + (camOn?'on':'off');
+  document.getElementById('camIcon').className = camOn ? 'ti ti-camera' : 'ti ti-camera-off';
+}
+
+async function shareScreen(){
+  try{
+    const screen = await navigator.mediaDevices.getDisplayMedia({video:true});
+    document.getElementById('screenIcon').className = 'ti ti-screen-share-off';
+    document.getElementById('btnScreen').className = 'ctrl-btn off';
+    screen.getVideoTracks()[0].onended = ()=>{
+      document.getElementById('screenIcon').className = 'ti ti-screen-share';
+      document.getElementById('btnScreen').className = 'ctrl-btn on';
+    };
+  }catch(e){ console.warn('Screen share cancelled'); }
+}
+
+// Start camera on load
+startCamera();
+
+// ── TABS ───────────────────────────────────────────────────────
+function switchTab(tab){
+  ['patient','notes','chat'].forEach(t=>{
+    document.getElementById('content-'+t).style.display = t===tab?'block':'none';
+    document.getElementById('tab-'+t).className = 'side-tab'+(t===tab?' active':'');
+  });
+  if(tab==='chat') document.getElementById('chatInput')?.focus();
+}
+
+// ── CHAT ───────────────────────────────────────────────────────
+function sendChat(){
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if(!msg) return;
+  const box = document.getElementById('chatMsgs');
+  const el = document.createElement('div');
+  el.className = 'chat-msg mine';
+  el.innerHTML = `<div class="msg-who">You</div><div>${msg.replace(/</g,'&lt;')}</div>`;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  input.value = '';
+}
+
+// ── VITALS ────────────────────────────────────────────────────
+function recordVitals(){
+  const bp = document.getElementById('inBP').value;
+  const hr = document.getElementById('inHR').value;
+  const spo2 = document.getElementById('inSPO2').value;
+  if(bp) document.getElementById('vBP').textContent = bp;
+  if(hr) document.getElementById('vHR').textContent = hr;
+  if(spo2) document.getElementById('vSPO2').textContent = spo2+'%';
+}
+
+// ── NOTES ────────────────────────────────────────────────────
+async function saveNotes(){
+  const notes = document.getElementById('sessionNotes').value;
+  await fetch('/Telemedicine/SaveNotes', {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded', 'RequestVerificationToken': csrf()},
+    body: `id=${SESSION_ID}&notes=${encodeURIComponent(notes)}`
+  });
+  document.getElementById('notesSaved').style.display='block';
+  setTimeout(()=>document.getElementById('notesSaved').style.display='none', 3000);
+}
+
+// ── LINK ─────────────────────────────────────────────────────
+function copyLink(){
+  const link = document.getElementById('joinLink').textContent.trim();
+  navigator.clipboard.writeText(link).then(()=>alert('Link copied to clipboard!')).catch(()=>alert('Copy: '+link));
+}
+function sendSMS(){
+  alert('SMS with join link would be sent to patient\'s phone on file.\n\nIn production, integrate with Twilio or similar SMS provider.');
+}
+
+// ── END SESSION ──────────────────────────────────────────────
+function confirmEnd(){
+  if(!confirm('End this telemedicine session?\n\nMake sure to save your notes before ending.')) return;
+  endSession();
+}
+
+async function endSession(){
+  const notes = document.getElementById('sessionNotes').value;
+  if(localStream) localStream.getTracks().forEach(t=>t.stop());
+  await fetch('/Telemedicine/End', {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded', 'RequestVerificationToken': csrf()},
+    body: `id=${SESSION_ID}&notes=${encodeURIComponent(notes)}`
+  });
+  window.location.href = '/Telemedicine';
+}
+</script>
+</body>
+</html>

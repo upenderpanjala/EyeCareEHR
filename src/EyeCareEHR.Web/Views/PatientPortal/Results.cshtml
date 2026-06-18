@@ -1,0 +1,32 @@
+@model List<EyeCareEHR.Core.Entities.DiagnosticResult>
+@{
+    Layout = "_PortalLayout";
+    ViewData["Title"] = "Results";
+}
+
+<h4 style="color:#004B8E;font-weight:700;margin-bottom:16px">My Results</h4>
+
+<div class="portal-card">
+    <p style="font-size:12px;color:#6b7280">Results are released here once reviewed by your provider. If you have questions about a result, send a message to your care team.</p>
+    @if (!Model.Any())
+    {
+        <div style="text-align:center;color:#6b7280;font-size:13px;padding:16px 0">No results are available yet.</div>
+    }
+    else
+    {
+        <table class="table table-sm" style="font-size:12px">
+            <thead><tr><th>Date</th><th>Test</th><th>Result</th><th>Interpretation</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.OrderByDescending(x => x.PerformedAt))
+            {
+                <tr>
+                    <td>@r.PerformedAt.ToString("MM/dd/yyyy")</td>
+                    <td>@r.TestName</td>
+                    <td>@(r.MeasurementValue1?.ToString("0.##") ?? "—") @r.MeasurementUnit</td>
+                    <td>@r.Interpretation</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>

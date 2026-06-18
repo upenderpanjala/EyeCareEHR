@@ -1,0 +1,30 @@
+@model List<EyeCareEHR.Core.Entities.Claim>
+@{
+    ViewData["Title"] = "Prior Authorization";
+    ViewData["HeaderActions"] = "<a href='/RCM/PriorAuths' class='btn btn-ec-primary btn-sm'><i class='ti ti-license me-1'></i>Manage Prior Auths</a><a href='/Billing/Claims' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Claims</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-license"></i>Claims Requiring Prior Authorization</h2>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Claim #</th><th>Patient</th><th>DOS</th><th>Procedure</th><th>Auth #</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var c in Model.Where(x=>x.RequiresPriorAuth).OrderByDescending(x=>x.ServiceDate))
+      {
+        <tr>
+          <td><a href="/Billing/ClaimDetail/@c.Id" style="color:#004B8E;font-weight:700">@c.ClaimNumber</a></td>
+          <td style="font-size:11px">@c.Encounter?.Patient?.FullName</td>
+          <td style="font-size:11px">@c.ServiceDate.ToString("MM/dd/yyyy")</td>
+          <td style="font-size:11px">@c.ProcedureCodes</td>
+          <td style="font-size:11px;font-family:monospace">@(c.AuthorizationNumber ?? "—")</td>
+          <td><span class="ec-badge @(c.AuthorizationNumber!=null?"ec-badge-success":"ec-badge-danger")">@(c.AuthorizationNumber!=null?"Authorized":"Pending Auth")</span></td>
+          <td><a href="/Billing/ClaimDetail/@c.Id" class="btn-view">View</a></td>
+        </tr>
+      }
+      @if(!Model.Any(x=>x.RequiresPriorAuth)){<tr><td colspan="7" class="text-center text-muted py-4">No claims require prior authorization.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>

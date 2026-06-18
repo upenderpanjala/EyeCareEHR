@@ -1,0 +1,38 @@
+@model EyeCareEHR.Web.Controllers.RetinaDashVm
+@{ ViewData["Title"] = "Retina Dashboard"; }
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #7c3aed"><div style="font-size:26px;font-weight:800;color:#7c3aed">@Model.TodaysInjections</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Injections Today</div></div>
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #0284c7"><div style="font-size:26px;font-weight:800;color:#0284c7">@Model.PendingImageReviews</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Images to Review</div></div>
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #dc2626"><div style="font-size:26px;font-weight:800;color:#dc2626">@Model.AIAlertsCount</div><div style="font-size:11px;color:#6b7280;margin-top:3px">CDSS Alerts</div></div>
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #004B8E"><div style="font-size:26px;font-weight:800;color:#004B8E">@Model.UpcomingInjections.Count</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Upcoming Injections</div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-3">
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-eye"></i>Retina Actions</h2></div>
+    <div class="ec-card-body d-flex flex-column gap-2" style="padding:12px">
+      <a href="/PatientVisit" class="btn btn-ec-primary btn-sm"><i class="ti ti-stethoscope me-1"></i>Start Visit</a>
+      <a href="/Imaging" class="btn btn-ec-outline btn-sm"><i class="ti ti-eye me-1"></i>Retinal Imaging</a>
+      <a href="/Diagnostics/Equipment" class="btn btn-ec-outline btn-sm"><i class="ti ti-device-desktop-analytics me-1"></i>OCT / Diagnostics</a>
+      <a href="/CDSS/Alerts" class="btn btn-ec-outline btn-sm"><i class="ti ti-bell me-1"></i>CDSS Alerts</a>
+      <a href="/Patient" class="btn btn-ec-outline btn-sm"><i class="ti ti-users me-1"></i>Patient Search</a>
+    </div></div>
+  </div>
+  <div class="col-md-9">
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-calendar"></i>Upcoming Injections</h2></div>
+    <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Date</th><th>Patient</th><th>Procedure</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      @foreach(var a in Model.UpcomingInjections)
+      {<tr>
+        <td><strong>@a.ScheduledStart.ToString("MM/dd h:mm tt")</strong></td>
+        <td><a href="/PatientDashboard/Index/@a.PatientId" style="color:#004B8E;font-weight:600">@a.Patient?.FullName</a></td>
+        <td style="font-size:11px">@a.AppointmentType</td>
+        <td><span class="ec-badge @(a.Status=="Completed"?"ec-badge-success":a.Status=="Arrived"?"ec-badge-accent":"ec-badge-muted")">@a.Status</span></td>
+        <td><a href="/Exam/SingleScreen?patientId=@a.PatientId&appointmentId=@a.Id" class="btn-view" style="font-size:10px">Start</a></td>
+      </tr>}
+      @if(!Model.UpcomingInjections.Any()){<tr><td colspan="5" class="text-center text-muted py-4">No upcoming injections scheduled</td></tr>}
+      </tbody>
+    </table></div></div>
+  </div>
+</div>

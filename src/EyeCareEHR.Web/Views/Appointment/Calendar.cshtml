@@ -1,0 +1,57 @@
+@{ ViewData["Title"] = "Appointment Calendar"; 
+    ViewData["HeaderActions"] = "<a href=\'/Appointment/Create\' class=\'btn btn-ec-primary btn-sm\'><i class=\'ti ti-plus me-1\'></i>New Appointment</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-calendar"></i>Appointment Calendar</h2>
+    <a href="/Appointment/Create" class="btn btn-ec-primary btn-sm"><i class="ti ti-calendar-plus me-1"></i>New Appointment</a>
+  </div>
+  <div class="ec-card-body border-bottom">
+    <div class="row g-2 align-items-end">
+      <div class="col-auto"><label class="form-label mb-0 fw-bold" style="font-size:12px">Location</label>
+        <select id="locationFilter" class="form-select form-select-sm" style="width:160px">
+          <option value="">All Locations</option>
+          @foreach(var l in ViewBag.Locations as List<EyeCareEHR.Core.Entities.PracticeLocation>??new()){<option value="@l.Id">@l.Name</option>}
+        </select></div>
+      <div class="col-auto"><label class="form-label mb-0 fw-bold" style="font-size:12px">Provider</label>
+        <select id="providerFilter" class="form-select form-select-sm" style="width:180px">
+          <option value="">All Providers</option>
+          @foreach(var p in ViewBag.Providers as List<EyeCareEHR.Core.Entities.ApplicationUser>??new()){<option value="@p.Id">@p.FullName</option>}
+        </select></div>
+      <div class="col-auto"><button class="btn btn-ec-outline btn-sm" onclick="calendar.today()">Today</button></div>
+    </div>
+  </div>
+  <div class="ec-card-body p-0">
+    <div id="calendar" style="min-height:600px;padding:10px"></div>
+  </div>
+</div>
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<script>
+let calendar;
+document.addEventListener('DOMContentLoaded', () => {
+  calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    initialView: 'timeGridWeek',
+    slotMinTime: '07:00:00', slotMaxTime: '19:00:00',
+    headerToolbar: { left:'prev,next today', center:'title', right:'dayGridMonth,timeGridWeek,timeGridDay' },
+    height: 650,
+    events: async (info, success) => {
+      const loc = document.getElementById('locationFilter').value;
+      const prov = document.getElementById('providerFilter').value;
+      const r = await fetch(`/Appointment/GetEvents?start=${info.startStr}&end=${info.endStr}&locationId=${loc}&providerId=${prov}`);
+      success(await r.json());
+    },
+    eventClick: (info) => {
+      const p = info.event.extendedProps;
+      if(confirm(`Open patient dashboard for this appointment?`))
+        window.location.href = `/PatientDashboard/Index/${p.patientId}`;
+    },
+    eventColor: '#004B8E',
+    slotDuration: '00:15:00',
+    allDaySlot: false,
+  });
+  calendar.render();
+  document.getElementById('locationFilter').addEventListener('change', () => calendar.refetchEvents());
+  document.getElementById('providerFilter').addEventListener('change', () => calendar.refetchEvents());
+});
+</script>

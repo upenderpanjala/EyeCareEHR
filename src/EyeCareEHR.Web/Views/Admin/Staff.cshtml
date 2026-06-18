@@ -1,0 +1,147 @@
+@model List<EyeCareEHR.Core.Entities.ApplicationUser>
+@{
+    ViewData["Title"] = "Staff Management";
+    ViewData["HeaderActions"] = "<button onclick=\"document.getElementById('addStaffModal').style.display='flex'\" class='btn btn-ec-primary btn-sm'><i class='ti ti-user-plus me-1'></i>Add Staff</button><a href='/Admin' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Admin</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-id-badge-2"></i>Staff Members <span style="font-size:12px;font-weight:400;opacity:.8">(@Model.Count)</span></h2>
+    <!-- Role filter -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      @foreach(var r in new[]{"All","Ophthalmologist","Optometrist","RetinaSpecialist","PediatricSpecialist","Technician","FrontDesk","BillingStaff","PracticeAdmin"}){
+        <a href="?role=@(r=="All"?"":r)" class="btn btn-sm @(ViewBag.RoleFilter==r||r=="All"&&string.IsNullOrEmpty(ViewBag.RoleFilter as string)?"btn-ec-primary":"btn-ec-outline")" style="font-size:10px">@r</a>
+      }
+    </div>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Status</th><th>Last Login</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+      @foreach(var u in Model)
+      {
+        <tr>
+          <td>
+            <div style="font-weight:700;font-size:12px">@u.FullName</div>
+            <div style="font-size:10px;color:#6b7280">@u.Title</div>
+          </td>
+          <td style="font-size:11px">@u.Email</td>
+          <td>
+            @{
+              var roleColor = u.Role switch {
+                "Ophthalmologist"    => "#7c3aed",
+                "RetinaSpecialist"   => "#be185d",
+                "PediatricSpecialist"=> "#0891b2",
+                "Optometrist"        => "#0284c7",
+                "Technician"         => "#d97706",
+                "FrontDesk"          => "#059669",
+                "BillingStaff"       => "#dc2626",
+                "PracticeAdmin"      => "#004B8E",
+                _                   => "#6b7280"
+              };
+            }
+            <span style="background:@(roleColor)18;color:@roleColor;border:1px solid @(roleColor)30;border-radius:12px;padding:2px 9px;font-size:10px;font-weight:700">@u.Role</span>
+          </td>
+          <td style="font-size:11px">@u.PhoneNumber</td>
+          <td>
+            <span class="ec-badge @(u.IsActive?"ec-badge-success":"ec-badge-muted")">@(u.IsActive?"Active":"Inactive")</span>
+          </td>
+          <td style="font-size:10px;color:#6b7280">@u.LastLoginAt?.ToString("MM/dd/yyyy HH:mm")</td>
+          <td>
+            <div style="display:flex;gap:4px">
+              <button class="btn-view" onclick="editStaff('@u.Id','@u.FullName','@u.Email','@u.Role','@u.PhoneNumber','@u.IsActive')">Edit</button>
+              @if(u.IsActive){
+                <form method="post" asp-action="DeactivateStaff" asp-route-id="@u.Id" style="margin:0" onsubmit="return confirm('Deactivate this staff member?')">
+                  @Html.AntiForgeryToken()
+                  <button type="submit" class="btn-delete">Deactivate</button>
+                </form>
+              }else{
+                <form method="post" asp-action="ActivateStaff" asp-route-id="@u.Id" style="margin:0">
+                  @Html.AntiForgeryToken()
+                  <button type="submit" class="btn-view" style="background:#16a34a;color:#fff;border-color:#16a34a">Activate</button>
+                </form>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any()){<tr><td colspan="7" style="text-align:center;padding:40px;color:#9ca3af">No staff members found.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Staff Modal -->
+<div id="addStaffModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:520px">
+    <div class="ec-modal-header">Add New Staff Member <button class="close" onclick="document.getElementById('addStaffModal').style.display='none'">×</button></div>
+    <form asp-action="CreateStaff" asp-controller="Admin" method="post">
+      @Html.AntiForgeryToken()
+      <div class="ec-modal-body">
+        <div class="row g-3">
+          <div class="col-6"><label class="fw">First Name *</label><input name="FirstName" class="form-control form-control-sm" required></div>
+          <div class="col-6"><label class="fw">Last Name *</label><input name="LastName" class="form-control form-control-sm" required></div>
+          <div class="col-12"><label class="fw">Email *</label><input name="Email" type="email" class="form-control form-control-sm" required></div>
+          <div class="col-md-6"><label class="fw">Role *</label>
+            <select name="Role" class="form-select form-select-sm" required>
+              <option value="">— Select Role —</option>
+              @foreach(var r in new[]{"Ophthalmologist","Optometrist","RetinaSpecialist","PediatricSpecialist","Technician","FrontDesk","BillingStaff","PracticeAdmin"}){
+                <option>@r</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6"><label class="fw">Phone</label><input name="Phone" class="form-control form-control-sm" placeholder="(312)555-0000"></div>
+          <div class="col-12"><label class="fw">Temporary Password *</label><input name="Password" type="password" class="form-control form-control-sm" required minlength="8" placeholder="Min 8 chars, 1 uppercase, 1 number, 1 symbol"></div>
+          <div class="col-12"><label class="fw">Title / Specialty</label><input name="Title" class="form-control form-control-sm" placeholder="e.g. MD, OD, CPCO"></div>
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('addStaffModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-user-plus me-1"></i>Create Staff Member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Staff Modal -->
+<div id="editStaffModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:480px">
+    <div class="ec-modal-header">Edit Staff Member <button class="close" onclick="document.getElementById('editStaffModal').style.display='none'">×</button></div>
+    <form asp-action="UpdateStaff" asp-controller="Admin" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" id="editStaffId" name="Id">
+      <div class="ec-modal-body">
+        <div class="row g-3">
+          <div class="col-12"><div id="editStaffName" style="font-weight:700;font-size:14px;color:#004B8E;margin-bottom:8px"></div></div>
+          <div class="col-12"><label class="fw">Email</label><input id="editEmail" name="Email" type="email" class="form-control form-control-sm" required></div>
+          <div class="col-md-6"><label class="fw">Role</label>
+            <select id="editRole" name="Role" class="form-select form-select-sm">
+              @foreach(var r in new[]{"Ophthalmologist","Optometrist","RetinaSpecialist","PediatricSpecialist","Technician","FrontDesk","BillingStaff","PracticeAdmin"}){
+                <option>@r</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6"><label class="fw">Phone</label><input id="editPhone" name="Phone" class="form-control form-control-sm"></div>
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('editStaffModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-device-floppy me-1"></i>Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+function editStaff(id, name, email, role, phone, isActive){
+  document.getElementById('editStaffId').value = id;
+  document.getElementById('editStaffName').textContent = name;
+  document.getElementById('editEmail').value = email;
+  document.getElementById('editRole').value  = role;
+  document.getElementById('editPhone').value = phone || '';
+  document.getElementById('editStaffModal').style.display = 'flex';
+}
+</script>
+}

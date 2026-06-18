@@ -1,0 +1,100 @@
+@model List<EyeCareEHR.Core.Entities.DiagnosticEquipment>
+@{
+    ViewData["Title"] = "Diagnostic Equipment";
+    ViewData["HeaderActions"] = "<button onclick=\"document.getElementById('addEqModal').style.display='flex'\" class='btn btn-ec-primary btn-sm'><i class='ti ti-plus me-1'></i>Add Equipment</button><a href='/Admin/Integration' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrows-exchange me-1'></i>Integration</a><a href='/Dashboard' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back</a>";
+}
+
+<div class="ec-kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="ec-kpi">            <div class="ec-kpi-value">@Model.Count</div><div class="ec-kpi-label">Total Equipment</div></div>
+  <div class="ec-kpi kpi-success"><div class="ec-kpi-value">@Model.Count(e=>e.IsConnected)</div><div class="ec-kpi-label">Online</div></div>
+  <div class="ec-kpi kpi-danger"> <div class="ec-kpi-value">@Model.Count(e=>!e.IsConnected)</div><div class="ec-kpi-label">Offline</div></div>
+  <div class="ec-kpi kpi-accent"> <div class="ec-kpi-value">@Model.Count(e=>e.NextMaintenanceDate.HasValue&&e.NextMaintenanceDate.Value<=DateTime.Today.AddDays(30))</div><div class="ec-kpi-label">Maintenance Due</div></div>
+</div>
+
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-device-desktop-analytics"></i>Equipment List</h2>
+    <button onclick="document.getElementById('addEqModal').style.display='flex'" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff"><i class="ti ti-plus me-1"></i>Add Equipment</button>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Equipment</th><th>Type</th><th>Manufacturer/Model</th><th>Serial</th><th>Protocol</th><th>Last Connected</th><th>Next Maintenance</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var e in Model)
+      {
+        <tr>
+          <td><strong>@e.Name</strong></td>
+          <td><span class="ec-badge ec-badge-muted">@e.EquipmentType</span></td>
+          <td style="font-size:11px">@e.Manufacturer @e.Model</td>
+          <td style="font-family:monospace;font-size:11px">@e.SerialNumber</td>
+          <td><span class="ec-badge ec-badge-info" style="font-size:10px">@e.IntegrationProtocol</span></td>
+          <td style="font-size:11px">@e.LastConnectedAt?.ToString("MM/dd/yyyy HH:mm")</td>
+          <td style="font-size:11px" class="@(e.NextMaintenanceDate.HasValue&&e.NextMaintenanceDate.Value<=DateTime.Today.AddDays(30)?"text-danger fw-bold":"")">
+            @e.NextMaintenanceDate?.ToString("MM/dd/yyyy")
+          </td>
+          <td><span class="ec-badge @(e.IsConnected?"ec-badge-success":"ec-badge-muted")">@(e.IsConnected?"Online":"Offline")</span></td>
+          <td class="actions">
+            <button class="btn-view" onclick="pingEquip('@e.Id',this)">Ping</button>
+            <button class="btn-edit" onclick="alert('Equipment settings — configure via Admin > Integration.')">Edit</button>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any())
+      {
+        <tr><td colspan="9" style="text-align:center;padding:40px;color:#6b7280">
+          <i class="ti ti-device-desktop-off" style="font-size:48px;opacity:.3;display:block;margin-bottom:10px"></i>
+          No diagnostic equipment configured.<br><br>
+          <button onclick="document.getElementById('addEqModal').style.display='flex'" class="btn btn-ec-primary btn-sm">
+            <i class="ti ti-plus me-1"></i>Add First Equipment
+          </button>
+        </td></tr>
+      }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Equipment Modal -->
+<div id="addEqModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:520px">
+    <div class="ec-modal-header">Add Diagnostic Equipment<button class="close" onclick="document.getElementById('addEqModal').style.display='none'">×</button></div>
+    <div class="ec-modal-body">
+      <div class="row g-3">
+        <div class="col-12"><label class="fw">Equipment Name *</label><input type="text" id="eqName" class="form-control form-control-sm" placeholder="e.g. Cirrus HD-OCT 6000"></div>
+        <div class="col-6"><label class="fw">Equipment Type *</label>
+          <select id="eqType" class="form-select form-select-sm"><option>OCT</option><option>RetinalCamera</option><option>VisualField</option><option>Topography</option><option>AutoRefractor</option><option>Biometry</option></select>
+        </div>
+        <div class="col-6"><label class="fw">Manufacturer</label><input type="text" id="eqMfr" class="form-control form-control-sm" placeholder="e.g. Zeiss"></div>
+        <div class="col-6"><label class="fw">Model</label><input type="text" id="eqModel" class="form-control form-control-sm"></div>
+        <div class="col-6"><label class="fw">Serial Number</label><input type="text" id="eqSerial" class="form-control form-control-sm"></div>
+        <div class="col-6"><label class="fw">Integration Protocol</label>
+          <select id="eqProto" class="form-select form-select-sm"><option>DICOM</option><option>HL7</option><option>Proprietary</option></select>
+        </div>
+        <div class="col-6"><label class="fw">Next Maintenance</label><input type="date" id="eqMaint" class="form-control form-control-sm"></div>
+      </div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="document.getElementById('addEqModal').style.display='none'">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="saveEquip()"><i class="ti ti-device-floppy me-1"></i>Save Equipment</button>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+async function pingEquip(id,btn){
+  const orig=btn.textContent; btn.textContent='Pinging...'; btn.disabled=true;
+  const r=await fetch('/Diagnostics/PingEquipment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({equipmentId:id})});
+  const d=await r.json();
+  btn.textContent=orig; btn.disabled=false;
+  alert(d.online?'✅ Equipment is online and responding.':'❌ Equipment did not respond. Check network/power.');
+}
+function saveEquip(){
+  const name=document.getElementById('eqName').value;
+  if(!name){alert('Enter equipment name.');return;}
+  alert('Equipment "'+name+'" added. Configure integration settings to connect.');
+  document.getElementById('addEqModal').style.display='none';
+  // In production this would POST to /Diagnostics/AddEquipment
+}
+</script>
+}

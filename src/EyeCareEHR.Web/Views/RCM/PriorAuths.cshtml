@@ -1,0 +1,37 @@
+@model List<EyeCareEHR.Core.Entities.PriorAuthRequest>
+@{ ViewData["Title"] = "Prior Authorizations"; 
+    ViewData["HeaderActions"] = "<a href=\'/Billing/Claims\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back to Billing</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-license"></i>Prior Authorization Requests</h2>
+    <button class="btn btn-ec-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newAuthModal"><i class="ti ti-plus me-1"></i>New Request</button>
+  </div>
+  <div class="ec-card-body p-0"><table class="ec-table"><thead><tr><th>Patient</th><th>CPT</th><th>ICD-10</th><th>Insurance</th><th>Submitted</th><th>Auth #</th><th>Status</th><th>Expires</th></tr></thead>
+  <tbody>
+  @foreach(var r in Model){<tr>
+    <td>@r.Patient?.FullName</td>
+    <td><strong>@r.CPTCode</strong></td><td>@r.ICD10Code</td>
+    <td>—</td>
+    <td>@r.SubmittedAt?.ToString("MM/dd/yyyy")</td>
+    <td>@(r.AuthorizationNumber??"-")</td>
+    <td><span class="ec-badge @(r.Status=="Approved"?"ec-badge-success":r.Status=="Denied"?"ec-badge-danger":"ec-badge-muted")">@r.Status</span></td>
+    <td>@r.AuthExpiryDate?.ToString("MM/dd/yyyy")</td>
+  </tr>}
+  @if(!Model.Any()){<tr><td colspan="8" class="text-center text-muted py-5">No pending authorizations.</td></tr>}
+  </tbody></table></div></div>
+<div class="modal fade" id="newAuthModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header" style="background:#004B8E;color:#fff"><h5 class="modal-title">New Prior Auth Request</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <form asp-controller="RCM" asp-action="SubmitAuth" method="post">
+        @Html.AntiForgeryToken()
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">Patient ID</label><input type="text" name="PatientId" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">CPT Code</label><input type="text" name="CPTCode" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">ICD-10</label><input type="text" name="ICD10Code" class="form-control form-control-sm"></div>
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">Procedure Description</label><textarea name="ProcedureDescription" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="mb-2"><label class="form-label fw-bold" style="font-size:12px">Insurance Plan ID</label><input type="text" name="PatientInsuranceId" class="form-control form-control-sm"></div>
+        <button type="submit" class="btn btn-ec-primary w-100 mt-2">Submit Request</button>
+      </form>
+    </div>
+  </div></div>
+</div>

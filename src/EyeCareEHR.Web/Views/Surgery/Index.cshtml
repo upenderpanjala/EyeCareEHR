@@ -1,0 +1,80 @@
+@{
+    ViewData["Title"] = "ASC / Surgery Schedule";
+    ViewData["HeaderActions"] = "<a href='/Surgery/Schedule' class='btn btn-ec-primary btn-sm'><i class='ti ti-plus me-1'></i>Schedule New Case</a><a href='/Dashboard' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back</a>";
+    var cases = ViewBag.Cases as List<EyeCareEHR.Core.Entities.SurgicalCase> ?? new();
+    var rooms  = ViewBag.Rooms  as List<EyeCareEHR.Core.Entities.OperatingRoom>  ?? new();
+}
+
+<div class="ec-kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="ec-kpi">            <div class="ec-kpi-value">@cases.Count</div><div class="ec-kpi-label">Today's Cases</div></div>
+  <div class="ec-kpi kpi-success"><div class="ec-kpi-value">@cases.Count(c=>c.Status=="Completed")</div><div class="ec-kpi-label">Completed</div></div>
+  <div class="ec-kpi kpi-accent"> <div class="ec-kpi-value">@cases.Count(c=>c.Status=="InProgress")</div><div class="ec-kpi-label">In Progress</div></div>
+  <div class="ec-kpi">            <div class="ec-kpi-value">@rooms.Count</div><div class="ec-kpi-label">Operating Rooms</div></div>
+</div>
+
+<div class="ec-card mb-3">
+  <div class="ec-card-body" style="padding:10px 16px">
+    <form method="get" class="d-flex gap-3 align-items-center flex-wrap">
+      <label class="fw mb-0" style="font-size:12px">Filter by Date:</label>
+      <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:160px">
+      <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-search me-1"></i>Filter</button>
+      <a href="/Surgery/Schedule" class="btn btn-ec-primary btn-sm ms-auto"><i class="ti ti-plus me-1"></i>+ Add Case</a>
+    </form>
+  </div>
+</div>
+
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-scalpel"></i>Surgery Schedule — @DateTime.Today.ToString("dddd, MMMM d, yyyy")</h2>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Time</th><th>Patient</th><th>Procedure</th><th>Eye</th><th>Surgeon</th><th>OR Room</th><th>Anesthesia</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var c in cases)
+      {
+        <tr>
+          <td><strong>@c.ScheduledDate.ToString("h:mm tt")</strong></td>
+          <td>
+            <a href="/PatientDashboard/Index/@c.PatientId" style="color:#004B8E;font-weight:700">@c.Patient?.FullName</a>
+            <div style="font-size:11px;color:#6b7280">@c.Patient?.MRN</div>
+          </td>
+          <td>@c.ProcedureName <div style="font-size:10px;color:#6b7280">@c.CPTCode</div></td>
+          <td><span class="ec-badge ec-badge-muted">@c.LateralityEye</span></td>
+          <td style="font-size:11px">—</td>
+          <td style="font-size:11px">@c.OperatingRoom?.Name</td>
+          <td style="font-size:11px">@c.AnesthesiaType</td>
+          <td>
+            <span class="ec-badge @(c.Status=="Completed"?"ec-badge-success":c.Status=="InProgress"?"ec-badge-accent":c.Status=="Cancelled"?"ec-badge-danger":"ec-badge-muted")">
+              @c.Status
+            </span>
+          </td>
+          <td class="actions">
+            <a href="/Surgery/CaseDetail/@c.Id" class="btn-view">View</a>
+            <a href="/Surgery/Edit/@c.Id" class="btn-edit">Edit</a>
+            @if(c.Status=="Scheduled"){<button class="btn-save" onclick="updateStatus('@c.Id','InProgress')">→ Start</button>}
+            @if(c.Status=="InProgress"){<button class="btn-save" onclick="updateStatus('@c.Id','Completed')">✓ Done</button>}
+          </td>
+        </tr>
+      }
+      @if(!cases.Any())
+      {
+        <tr><td colspan="9" style="text-align:center;padding:40px;color:#6b7280">
+          <i class="ti ti-calendar-off" style="font-size:48px;opacity:.3;display:block;margin-bottom:10px"></i>
+          No surgery cases scheduled.<br><br>
+          <a href="/Surgery/Schedule" class="btn btn-ec-primary btn-sm"><i class="ti ti-plus me-1"></i>Schedule First Case</a>
+        </td></tr>
+      }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+async function updateStatus(id,status){
+  await fetch('/Surgery/UpdateStatus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});
+  location.reload();
+}
+</script>
+}

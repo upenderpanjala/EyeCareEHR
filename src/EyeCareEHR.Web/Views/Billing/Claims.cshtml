@@ -1,0 +1,45 @@
+@model List<EyeCareEHR.Core.Entities.Claim>
+@{ ViewData["Title"] = "Claims"; 
+    ViewData["HeaderActions"] = "<a href=\'/Billing/AgingReport\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-chart-bar me-1\'></i>Aging Report</a><a href=\'/Billing/Denials\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-x me-1\'></i>Denials</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-receipt-2"></i>Claims</h2>
+    <div class="d-flex gap-2">
+      @foreach(var s in new[]{"","Draft","Submitted","Denied","Paid"}){<a href="/Billing/Claims?status=@s" class="btn btn-sm @(ViewBag.Status==s||(!s.Any()&&ViewBag.Status==null)?"btn-ec-primary":"btn-ec-outline")">@(s.Any()?s:"All")</a>}
+    </div>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Claim #</th><th>Patient</th><th>Service Date</th><th>Insurance</th><th>Total</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      @foreach(var c in Model)
+      {
+        <tr>
+          <td><strong>@(c.ClaimNumber??"—")</strong></td>
+          <td>@c.Encounter?.Patient?.FullName<div style="font-size:11px;color:#6b7280">@c.Encounter?.Patient?.MRN</div></td>
+          <td>@c.ServiceDate.ToString("MM/dd/yyyy")</td>
+          <td style="font-size:11px">@c.InsurancePlan?.PayerName</td>
+          <td>$@c.TotalCharges.ToString("N2")</td>
+          <td class="@(c.Balance>0?"text-danger":"text-success") fw-bold">$@c.Balance.ToString("N2")</td>
+          <td><span class="ec-badge @(c.Status=="Paid"?"ec-badge-success":c.Status=="Denied"?"ec-badge-danger":c.Status=="Submitted"?"ec-badge-primary":"ec-badge-muted")">@c.Status</span></td>
+          <td class="actions">
+            <a href="/Billing/ClaimDetail/@c.Id" class="btn-view">View</a>
+            @if(c.Status=="Draft"||c.Status=="Denied"){<button class="btn-save" onclick="submitClaim('@c.Id')">Submit</button>}
+            @if(c.Status=="Draft"){<button class="btn-delete" onclick="voidClaim('@c.Id')">Void</button>}
+          </td>
+        </tr>
+      }
+      @if(!Model.Any()){<tr><td colspan="8" class="text-center text-muted py-5">No claims found.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+async function submitClaim(id){
+  if(!confirm('Submit this claim?'))return;
+  await fetch('/Billing/Submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(id)});
+  location.reload();
+}
+async function voidClaim(id){if(!confirm("Void this claim?"))return;await fetch("/Billing/Void",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(id)});location.reload();}
+</script>

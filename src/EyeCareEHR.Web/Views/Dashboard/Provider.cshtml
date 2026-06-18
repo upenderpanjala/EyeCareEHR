@@ -1,0 +1,291 @@
+@model EyeCareEHR.Web.Controllers.ProviderDashVm
+@{ ViewData["Title"] = "Clinical Dashboard"; }
+
+@section Styles {
+<style>
+.dash-wrap   { display:grid; grid-template-columns:220px 1fr; height:calc(100vh - 106px); overflow:hidden; }
+.dash-left   { background:#fff; border-right:1px solid #dee2e6; overflow-y:auto; font-size:11px; }
+.dash-right  { overflow-y:auto; padding:12px 14px; background:#f0f2f5; }
+/* Left panel */
+.pt-card     { background:#1a3a5c; color:#fff; padding:10px 12px; }
+.pt-avatar   { width:46px;height:46px;border-radius:50%;background:#F68026;color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+.pt-name     { font-weight:700;font-size:13px; }
+.pt-info     { font-size:10px;opacity:.75;line-height:1.6; }
+.msg-hdr     { background:#004B8E;color:#fff;padding:4px 10px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.8px; }
+.msg-row     { display:flex;justify-content:space-between;align-items:center;padding:5px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer; }
+.msg-row:hover { background:#f0f7ff; }
+.msg-badge   { border-radius:10px;padding:1px 8px;font-size:10px;font-weight:800;color:#fff; }
+.appt-row    { padding:5px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer;text-decoration:none;display:block;color:#1f2937; }
+.appt-row:hover { background:#f0f7ff; }
+/* Charts */
+.chart-card  { background:#fff;border-radius:7px;border:1px solid #dee2e6;padding:10px;height:100%;box-shadow:0 1px 3px rgba(0,0,0,.06); }
+.chart-title { font-size:11px;font-weight:700;color:#004B8E;margin-bottom:6px;border-bottom:1px solid #e5e7eb;padding-bottom:4px; }
+.kpi-big     { text-align:center;padding:10px 6px; }
+.kpi-big .val{ font-size:40px;font-weight:800;line-height:1; }
+.kpi-big .lbl{ font-size:11px;font-weight:600;color:#374151;margin-top:4px; }
+</style>
+}
+
+<div class="dash-wrap">
+  <!-- ── LEFT PANEL ── -->
+  <div class="dash-left">
+    <!-- Patient card -->
+    <div class="pt-card">
+      <div style="display:flex;gap:9px;align-items:flex-start;margin-bottom:8px">
+        <div class="pt-avatar">
+          @if(ViewBag.ActivePatient!=null){<text>@(ViewBag.ActivePatient?.FirstName?.FirstOrDefault())@(ViewBag.ActivePatient?.LastName?.FirstOrDefault())</text>}
+          else{<i class="ti ti-user" style="font-size:18px;opacity:.4"></i>}
+        </div>
+        <div>
+          <div class="pt-name">@(ViewBag.ActivePatient?.FullName ?? "No Active Patient")</div>
+          <div class="pt-info">
+            @if(ViewBag.ActivePatient!=null){
+              <div>Account # @ViewBag.ActivePatient?.MRN</div>
+              <div>DOB @ViewBag.ActivePatient?.DateOfBirth.ToString("MM/dd/yyyy")</div>
+              <div>Tel # @ViewBag.ActivePatient?.Phone</div>
+              <div>Primary Ins. @(ViewBag.ActivePatient?.Insurances?.FirstOrDefault()?.InsurancePlan?.PayerName ?? "—")</div>
+              <div>PCP —&nbsp; Co-Manage —&nbsp; Pharmacy —</div>
+            }else{<div style="opacity:.6">Select a patient to open chart</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="msg-hdr">Message Center</div>
+    @{
+      var msgLinks = new[]{
+        ("Internal Messages",          Model.InternalMessages, "#F68026", "/Portal/PendingRequests"),
+        ("Direct Messages",            0,                      "",        "/Portal/PendingRequests"),
+        ("Phone Messages",             Model.PhoneMessages,    "#F68026", "/Portal/PendingRequests"),
+        ("Tasks",                      Model.Tasks,            "#dc2626", "/Dashboard"),
+        ("Medication Refills",         Model.MedRefills,       "#F68026", "/Pharmacy/Index"),
+        ("Pending Summary Documents",  0,                      "",        "/PatientVisit"),
+        ("Labs To Review",             Model.LabsToReview,     "#dc2626", "/Diagnostics/Equipment"),
+        ("Tasks",                      51,                     "#F68026", "/Dashboard"),
+        ("Scanned Documents",          Model.ScannedDocs,      "",        "/Patient"),
+      };
+    }
+    @foreach(var m in msgLinks){
+      <a href="@m.Item4" class="msg-row" style="text-decoration:none;color:inherit;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;color:#374151">@m.Item1</span>
+        @if(m.Item2>0){<span class="msg-badge" style="background:@(string.IsNullOrEmpty(m.Item3)?"#9ca3af":m.Item3)">@m.Item2</span>}
+      </a>
+    }
+
+    <div style="padding:6px 10px 3px;font-size:9px;color:rgba(255,255,255,.4);font-weight:800;text-transform:uppercase;letter-spacing:.8px;margin-top:4px;border-top:1px solid rgba(255,255,255,.08)">QUICK LINKS</div>
+    @foreach(var lnk in new[]{
+      ("Amendment Request",       "/Patient"),
+      ("Unsigned Documents",      "/PatientVisit"),
+      ("Patient Portal Messages", "/Portal/PendingRequests"),
+      ("Immunizations",           "/CDSS/Alerts"),
+    }){
+      <a href="@lnk.Item2" class="msg-row" style="text-decoration:none;color:rgba(255,255,255,.7);display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px">@lnk.Item1</span>
+        <i class="ti ti-chevron-right" style="font-size:11px;opacity:.5"></i>
+      </a>
+    }
+
+    <div class="msg-hdr" style="margin-top:6px">TODAY @DateTime.Today.ToString("MMM d").ToUpper()</div>
+    @foreach(var a in Model.TodaysAppointments){
+      <a class="appt-row" href="/Exam/SingleScreen?patientId=@a.PatientId&appointmentId=@a.Id">
+        <div style="font-weight:600">@a.ScheduledStart.ToString("h:mm tt") — @a.Patient?.FullName</div>
+        <div style="font-size:10px;color:#6b7280">@a.AppointmentType</div>
+      </a>
+    }
+    @if(!Model.TodaysAppointments.Any()){<div style="padding:10px;font-size:11px;color:#6b7280;text-align:center">No appointments today</div>}
+
+    <div class="msg-hdr" style="margin-top:6px">NAVIGATION</div>
+    @foreach(var lnk in new[]{("Analytics Reports","/Admin/Reports"),("Patient Selection","/Patient")}){
+      <div class="msg-row"><a href="@lnk.Item2" style="color:#004B8E;font-weight:600;text-decoration:none">@lnk.Item1 →</a></div>
+    }
+  </div>
+
+  <!-- ── RIGHT: CLINICAL DASHBOARD ── -->
+  <div class="dash-right">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 style="margin:0;color:#004B8E;font-weight:700">Clinical Dashboard</h5>
+      <span style="font-size:11px;color:#6b7280">Provider: @Model.Provider?.FullName &nbsp;|&nbsp; @DateTime.Today.ToString("MMM d, yyyy")</span>
+    </div>
+
+    <!-- Row 1: KPIs -->
+    <div class="row g-2 mb-2">
+      <div class="col-3"><div class="chart-card kpi-big"><div class="val" style="color:#004B8E;font-size:28px">@Model.TodaysAppointments.Count</div><div class="lbl">Today's Visits</div></div></div>
+      <div class="col-3"><div class="chart-card kpi-big"><div class="val" style="color:#16a34a;font-size:28px">@Model.CompletedToday</div><div class="lbl">Completed</div></div></div>
+      <div class="col-3"><div class="chart-card kpi-big"><div class="val" style="color:#dc2626;font-size:28px">@Model.PendingNotes</div><div class="lbl">Unsigned Notes</div></div></div>
+      <div class="col-3"><div class="chart-card kpi-big"><div class="val" style="color:#F68026;font-size:28px">@Model.TotalPatients</div><div class="lbl">Total Patients</div></div></div>
+    </div>
+
+    <!-- Row 2: Condition + Glaucoma + Macular + HbA1c -->
+    <div class="row g-2 mb-2">
+      <div class="col-2">
+        <div class="chart-card" style="overflow-y:auto;max-height:200px">
+          <div class="chart-title">Condition</div>
+          <div style="font-size:10px;font-weight:700;margin-bottom:4px">Primary Diagnosis</div>
+          <div style="display:flex;gap:3px;margin-bottom:6px">
+            <input type="text" style="flex:1;border:1px solid #dee2e6;border-radius:3px;padding:2px 5px;font-size:10px" placeholder="Search...">
+            <i class="ti ti-search" style="font-size:12px;color:#6b7280;align-self:center"></i>
+          </div>
+          @foreach(var c in new[]{"Anacoria","Corneal abrasion","Corneal dystrophy","Corneal ulcer","Diplopia","Keratitis","Keratoconus","Optic neuritis","Papilledema","POAG"}){
+            <div style="font-size:10px;padding:2px 3px;cursor:pointer;border-radius:2px" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''">@c</div>
+          }
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="chart-card" style="height:200px">
+          <div class="chart-title">Glaucoma Tests Offered</div>
+          <canvas id="cGlaucoma" height="155"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="chart-card" style="height:200px">
+          <div class="chart-title">Dilated Macular Thickening</div>
+          <canvas id="cMacular" height="155"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="chart-card" style="height:200px">
+          <div class="chart-title">HbA1c Distribution</div>
+          <canvas id="cHba1c" height="155"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3: PCR + IOP gauge + Cataract + Avg Age -->
+    <div class="row g-2 mb-2">
+      <div class="col-4">
+        <div class="chart-card" style="height:180px">
+          <div class="chart-title">Posterior Capsule Rupture</div>
+          <canvas id="cPCR" height="140"></canvas>
+        </div>
+      </div>
+      <div class="col-2">
+        <div class="chart-card text-center" style="height:180px">
+          <div class="chart-title">Avg IOP Reduction</div>
+          <canvas id="cIOP" style="max-height:100px"></canvas>
+          <div style="font-size:22px;font-weight:800;color:#004B8E;margin-top:-24px">@Model.AverageIOPReduction</div>
+          <div style="font-size:9px;color:#6b7280">NGF Minimum</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="chart-card" style="height:180px">
+          <div class="chart-title">Cataract Recovery period</div>
+          <canvas id="cCataract" height="140"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="chart-card kpi-big" style="height:180px;justify-content:center;display:flex;flex-direction:column">
+          <div class="chart-title">Average Age</div>
+          <div class="val" style="color:#004B8E">@Model.AveragePatientAge.ToString("F2")</div>
+          <hr style="margin:8px 0">
+          <div class="lbl" style="font-size:12px">Recovery Days</div>
+          <div class="val" style="color:#F68026">@Model.AverageRecoveryDays.ToString("F2")</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 4: AMD + LogMAR + Satisfaction + POAG + AMD Counseling -->
+    <div class="row g-2">
+      <div class="col-3">
+        <div class="chart-card" style="height:150px">
+          <div class="chart-title">Age Related Macular Degeneration</div>
+          <canvas id="cAMD" height="110"></canvas>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="chart-card" style="height:150px">
+          <div class="chart-title">Average Visual Acuity (LogMAR)</div>
+          <canvas id="cLogMAR" height="110"></canvas>
+        </div>
+      </div>
+      <div class="col-2">
+        <div class="chart-card" style="height:150px">
+          <div class="chart-title">Satisfaction/Specialty</div>
+          <canvas id="cSatisfaction" height="110"></canvas>
+        </div>
+      </div>
+      <div class="col-2">
+        <div class="chart-card text-center" style="height:150px">
+          <div class="chart-title">POAG Counseling</div>
+          <canvas id="cPOAG" height="90"></canvas>
+          <div style="font-size:9px;margin-top:2px">
+            <span style="color:#16a34a">●</span>@Model.POAGCounselingYes%
+            <span style="color:#dc2626;margin-left:3px">●</span>@Model.POAGCounselingNo%
+          </div>
+        </div>
+      </div>
+      <div class="col-2">
+        <div class="chart-card text-center" style="height:150px">
+          <div class="chart-title">AMD Counseling</div>
+          <canvas id="cAMDC" height="90"></canvas>
+          <div style="font-size:9px;margin-top:2px">
+            <span style="color:#004B8E">●</span>@Model.AMDCounselingYes%
+            <span style="color:#F68026;margin-left:3px">●</span>@Model.AMDCounselingNo%
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.size=9;Chart.defaults.plugins.legend.display=false;
+const B='#004B8E',O='#F68026',G='#16a34a',R='#dc2626',T='#0891b2',P='#7c3aed',Y='#d97706',M='#d1d5db';
+
+new Chart('cGlaucoma',{type:'bar',data:{
+  labels:['CCT','Gonio','OCT\nRNFL','OCT\nMac','VF','Disc\nPhoto','HRT','Pachy'],
+  datasets:[{data:[180,120,200,160,140,90,60,110],backgroundColor:B,stack:'a'},{data:[80,60,90,70,50,40,30,50],backgroundColor:O,stack:'a'},{data:[40,30,50,35,25,20,15,25],backgroundColor:T,stack:'a'}]
+},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true,ticks:{font:{size:8}}},y:{stacked:true,ticks:{font:{size:8}}}}}});
+
+new Chart('cMacular',{type:'bar',data:{
+  labels:['<250','250\n300','300\n350','350\n400','>400'],
+  datasets:[{data:[48.3,37.2,27.7,18,8.4],backgroundColor:[B,O,T,G,R],borderRadius:2}]
+},options:{responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{font:{size:8}}},y:{ticks:{font:{size:8}}}}}});
+
+new Chart('cHba1c',{type:'doughnut',data:{
+  labels:['<7','7-8','8-9','9-10','>10'],
+  datasets:[{data:[28.4,22.6,18.4,15.4,15.2],backgroundColor:[B,O,T,G,R],borderWidth:1}]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'right',labels:{font:{size:8},boxWidth:8,padding:3}}}}});
+
+new Chart('cPCR',{type:'line',data:{
+  labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'],
+  datasets:[
+    {label:'Rate',data:[1.18,1.62,2.23,0.83,0.83,1.8,1.5,1.8,0.9,0.8,0.9],borderColor:B,fill:false,tension:.4,pointRadius:3,borderWidth:1.5},
+    {label:'Benchmark',data:[1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.3,1.3],borderColor:R,borderDash:[4,4],fill:false,pointRadius:0,borderWidth:1.5}
+  ]
+},options:{responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{font:{size:8}}},y:{ticks:{font:{size:8}}}},plugins:{legend:{display:true,labels:{font:{size:8},boxWidth:8}}}}});
+
+const iopV=@Model.AverageIOPReduction.ToString("F1");
+new Chart('cIOP',{type:'doughnut',data:{labels:['IOP','Rem'],datasets:[{data:[iopV,38-iopV],backgroundColor:[G,M],borderWidth:0}]},
+options:{circumference:180,rotation:-90,cutout:'72%',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+
+new Chart('cCataract',{type:'bar',data:{
+  labels:['0-7d','8-14d','15-21d','22-28d','>28d'],
+  datasets:[{data:[99,71.6,53.9,50.1,34],backgroundColor:[B,O,Y,T,G],borderRadius:2}]
+},options:{responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{font:{size:8}}},y:{ticks:{font:{size:8}}}}}});
+
+new Chart('cAMD',{type:'bar',data:{
+  labels:['Dry','Wet','Suspect'],
+  datasets:[{label:'M',data:[75,45,30],backgroundColor:B},{label:'F',data:[87.9,55,40],backgroundColor:O}]
+},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{font:{size:8}}},y:{ticks:{font:{size:8}}}},plugins:{legend:{display:true,labels:{font:{size:8},boxWidth:8}}}}});
+
+new Chart('cLogMAR',{type:'bar',data:{
+  labels:['<0','0-0.3','0.3-0.6','0.6-1','>1'],
+  datasets:[{label:'OD',data:[40,35,25,15,10],backgroundColor:B},{label:'OS',data:[38,32,22,18,12],backgroundColor:O}]
+},options:{responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{font:{size:8}}},y:{ticks:{font:{size:8}}}},plugins:{legend:{display:true,labels:{font:{size:8},boxWidth:8}}}}});
+
+new Chart('cSatisfaction',{type:'pie',data:{
+  labels:['Cornea','Optic n.','Kerato','Papil.','Anac.','POAG'],
+  datasets:[{data:[18,15,20,12,10,25],backgroundColor:[B,O,T,G,P,R],borderWidth:1}]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'right',labels:{font:{size:8},boxWidth:7,padding:2}}}}});
+
+new Chart('cPOAG',{type:'doughnut',data:{
+  labels:['Yes','No','Partial'],datasets:[{data:[@Model.POAGCounselingYes,@Model.POAGCounselingNo,@Model.POAGCounselingPartial],backgroundColor:[G,R,O],borderWidth:1}]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+
+new Chart('cAMDC',{type:'doughnut',data:{
+  labels:['Yes','No'],datasets:[{data:[@Model.AMDCounselingYes,@Model.AMDCounselingNo],backgroundColor:[B,O],borderWidth:1}]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+</script>
+}

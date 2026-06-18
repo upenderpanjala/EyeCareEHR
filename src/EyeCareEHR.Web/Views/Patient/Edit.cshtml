@@ -1,0 +1,428 @@
+@model EyeCareEHR.Core.Entities.Patient
+@{
+    ViewData["Title"] = "Edit Patient — " + Model.FullName;
+    ViewData["HeaderActions"] = $"<a href='/PatientDashboard/Index/{Model.Id}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient</a>";
+}
+<div class="ec-patient-header mb-3">
+  <div class="ec-patient-avatar">@Model.FirstName.FirstOrDefault()@Model.LastName.FirstOrDefault()</div>
+  <div><h4 class="mb-0 fw-bold">@Model.FullName</h4><div class="text-muted" style="font-size:12px">MRN: @Model.MRN</div></div>
+  <div class="ms-auto d-flex gap-2">
+    <a href="/Patient/Details/@Model.Id" class="btn btn-ec-outline btn-sm">Cancel</a>
+    <button form="editForm" type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-device-floppy me-1"></i>Save Changes</button>
+  </div>
+</div>
+
+<form id="editForm" asp-action="Edit" method="post">
+  @Html.AntiForgeryToken()
+  <input type="hidden" asp-for="Id"/>
+  <input type="hidden" asp-for="MRN"/>
+  <input type="hidden" asp-for="PracticeId"/>
+
+  <div class="row g-3">
+    <!-- Demographics -->
+    <div class="col-md-8">
+      <div class="form-section">
+        <div class="form-section-title"><i class="ti ti-user me-2"></i>Demographics</div>
+        <div class="form-section-body">
+          <div class="form-row cols-3">
+            <div><label class="fw">First Name *</label><input asp-for="FirstName" class="form-control form-control-sm" required></div>
+            <div><label class="fw">Last Name *</label><input asp-for="LastName" class="form-control form-control-sm" required></div>
+            <div><label class="fw">Middle Name</label><input asp-for="MiddleName" class="form-control form-control-sm"></div>
+          </div>
+          <div class="form-row cols-3">
+            <div><label class="fw">Date of Birth *</label><input asp-for="DateOfBirth" type="date" class="form-control form-control-sm" required></div>
+            <div><label class="fw">Gender *</label><select asp-for="Gender" class="form-select form-select-sm"><option>Male</option><option>Female</option><option>Non-binary</option><option>Other</option></select></div>
+            <div><label class="fw">Marital Status</label><select asp-for="MaritalStatus" class="form-select form-select-sm"><option value="">—</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
+          </div>
+          <div class="form-row cols-3">
+            <div><label class="fw">Phone</label><input asp-for="Phone" class="form-control form-control-sm"></div>
+            <div><label class="fw">Mobile</label><input asp-for="MobilePhone" class="form-control form-control-sm"></div>
+            <div><label class="fw">Email</label><input asp-for="Email" type="email" class="form-control form-control-sm"></div>
+          </div>
+          <div class="form-row cols-4">
+            <div class="col-span-2" style="grid-column:span 2"><label class="fw">Address</label><input asp-for="Address1" class="form-control form-control-sm"></div>
+            <div><label class="fw">City</label><input asp-for="City" class="form-control form-control-sm"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <div><label class="fw">State</label><input asp-for="State" class="form-control form-control-sm" maxlength="2"></div>
+              <div><label class="fw">ZIP</label><input asp-for="ZipCode" class="form-control form-control-sm"></div>
+            </div>
+          </div>
+          <div class="form-row cols-2">
+            <div><label class="fw">Preferred Language</label>
+              <select asp-for="PreferredLanguage" class="form-select form-select-sm"><option>English</option><option>Spanish</option><option>French</option><option>Mandarin</option><option>Other</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clinical flags -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="ti ti-stethoscope me-2"></i>Clinical Flags</div>
+        <div class="form-section-body">
+          <div class="d-flex flex-wrap gap-3">
+            <div class="form-check"><input asp-for="IsDiabeticPatient" type="checkbox" class="form-check-input"><label class="form-check-label">Diabetic Patient</label></div>
+            <div class="form-check"><input asp-for="IsGlaucomaPatient" type="checkbox" class="form-check-input"><label class="form-check-label">Glaucoma Patient</label></div>
+            <div class="form-check"><input asp-for="IsMacularDegenerationPatient" type="checkbox" class="form-check-input"><label class="form-check-label">Macular Degeneration</label></div>
+            <div class="form-check"><input asp-for="IsPediatricPatient" type="checkbox" class="form-check-input"><label class="form-check-label">Pediatric Patient</label></div>
+            <div class="form-check"><input asp-for="IsRetinaPatient" type="checkbox" class="form-check-input"><label class="form-check-label">Retina Patient</label></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: consents + actions -->
+    <div class="col-md-4">
+      <div class="form-section">
+        <div class="form-section-title"><i class="ti ti-shield me-2"></i>Consents</div>
+        <div class="form-section-body">
+          <div class="form-check mb-2"><input asp-for="HipaaConsentSigned" type="checkbox" class="form-check-input"><label class="form-check-label">HIPAA Consent Signed</label></div>
+          <div class="form-check mb-2"><input asp-for="TextMessageConsent" type="checkbox" class="form-check-input"><label class="form-check-label">Text Message Consent</label></div>
+          <div class="form-check mb-2"><input asp-for="EmailReminderConsent" type="checkbox" class="form-check-input"><label class="form-check-label">Email Reminder Consent</label></div>
+        </div>
+      </div>
+
+      <!-- Allergies CRUD -->
+      <div class="form-section">
+        <div class="form-section-title d-flex align-items-center justify-content-between">
+          <span><i class="ti ti-alert-triangle me-2"></i>Allergies</span>
+          <button type="button" class="btn btn-xs" style="background:rgba(255,255,255,.2);color:#fff;border:none" onclick="openAllergyModal()">+ Add</button>
+        </div>
+        <div class="form-section-body p-0">
+          <table class="ec-table" id="allergyTable">
+            <thead><tr><th>Allergen</th><th>Severity</th><th>Reaction</th><th></th></tr></thead>
+            <tbody>
+            @foreach(var a in Model.Allergies)
+            {
+              <tr id="allergy-@a.Id">
+                <td>@a.Allergen</td>
+                <td><span class="ec-badge @(a.Severity=="Severe"?"ec-badge-danger":a.Severity=="Moderate"?"ec-badge-accent":"ec-badge-muted")">@a.Severity</span></td>
+                <td style="font-size:11px">@a.Reaction</td>
+                <td>
+                  <button type="button" class="btn-delete" onclick="deleteAllergy('@a.Id')">Del</button>
+                </td>
+              </tr>
+            }
+            @if(!Model.Allergies.Any()){<tr><td colspan="4" class="text-center text-muted py-2" style="font-size:11px">NKDA</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Danger zone -->
+      <div class="form-section" style="border-color:#dc2626">
+        <div class="form-section-title" style="background:#dc2626"><i class="ti ti-alert-circle me-2"></i>Danger Zone</div>
+        <div class="form-section-body">
+          <p style="font-size:11px;color:#6b7280">Deactivating this patient will hide them from all lists but preserve all records.</p>
+          <form asp-action="Delete" method="post" onsubmit="return confirm('Deactivate patient @Model.FullName?')">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id"/>
+            <button type="submit" class="btn btn-ec-danger btn-sm w-100"><i class="ti ti-user-off me-2"></i>Deactivate Patient</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medications CRUD (full width) -->
+    <div class="col-12">
+      <div class="form-section">
+        <div class="form-section-title d-flex align-items-center justify-content-between">
+          <span><i class="ti ti-pill me-2"></i>Active Medications</span>
+          <button type="button" class="btn btn-xs" style="background:rgba(255,255,255,.2);color:#fff;border:none" onclick="openMedModal()">+ Add</button>
+        </div>
+        <div class="form-section-body p-0">
+          <table class="ec-table" id="medTable">
+            <thead><tr><th>Medication</th><th>Dosage</th><th>Instructions</th><th>Eye</th><th>Start</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach(var m in Model.Medications)
+            {
+              <tr id="med-@m.Id">
+                <td><strong>@m.MedicationName</strong>@if(m.IsOphthalmicDrop){<span class="ec-badge ec-badge-info ms-1" style="font-size:9px">Drop</span>}</td>
+                <td>@m.Dosage</td><td style="font-size:11px">@m.Instructions</td>
+                <td>@m.Eye</td><td style="font-size:11px">@m.StartDate?.ToString("MM/dd/yyyy")</td>
+                <td><span class="ec-badge @(m.Status=="Active"?"ec-badge-success":"ec-badge-muted")">@m.Status</span></td>
+                <td>
+                  <button type="button" class="btn-edit" onclick="editMed('@m.Id','@m.MedicationName','@m.Dosage','@m.Instructions','@m.Eye','@m.Status')">Edit</button>
+                  <button type="button" class="btn-delete" onclick="deleteMed('@m.Id')">Del</button>
+                </td>
+              </tr>
+            }
+            @if(!Model.Medications.Any()){<tr><td colspan="7" class="text-center text-muted py-2" style="font-size:11px">No medications on record</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Problem List CRUD -->
+    <div class="col-12">
+      <div class="form-section">
+        <div class="form-section-title d-flex align-items-center justify-content-between">
+          <span><i class="ti ti-stethoscope me-2"></i>Problem List</span>
+          <button type="button" class="btn btn-xs" style="background:rgba(255,255,255,.2);color:#fff;border:none" onclick="openDxModal()">+ Add</button>
+        </div>
+        <div class="form-section-body p-0">
+          <table class="ec-table" id="dxTable">
+            <thead><tr><th>ICD-10</th><th>Description</th><th>Status</th><th>Onset</th><th>Chronic</th><th></th></tr></thead>
+            <tbody>
+            @foreach(var d in Model.ProblemList)
+            {
+              <tr id="dx-@d.Id">
+                <td><strong>@d.ICD10Code</strong></td><td>@d.Description</td>
+                <td><span class="ec-badge @(d.Status=="Active"?"ec-badge-success":d.Status=="Resolved"?"ec-badge-muted":"ec-badge-accent")">@d.Status</span></td>
+                <td style="font-size:11px">@d.OnsetDate?.ToString("MM/dd/yyyy")</td>
+                <td>@(d.IsChronicCondition?"✓":"")</td>
+                <td>
+                  <button type="button" class="btn-edit" onclick="editDx('@d.Id','@d.ICD10Code','@d.Description','@d.Status')">Edit</button>
+                  <button type="button" class="btn-delete" onclick="deleteDx('@d.Id')">Del</button>
+                </td>
+              </tr>
+            }
+            @if(!Model.ProblemList.Any()){<tr><td colspan="6" class="text-center text-muted py-2" style="font-size:11px">No diagnoses on record</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Family History CRUD -->
+    <div class="col-md-6">
+      <div class="form-section">
+        <div class="form-section-title d-flex align-items-center justify-content-between">
+          <span><i class="ti ti-users me-2"></i>Family History</span>
+          <button type="button" class="btn btn-xs" style="background:rgba(255,255,255,.2);color:#fff;border:none" onclick="openFHModal()">+ Add</button>
+        </div>
+        <div class="form-section-body p-0">
+          <table class="ec-table">
+            <thead><tr><th>Relationship</th><th>Condition</th><th>Ophthalmic</th><th></th></tr></thead>
+            <tbody id="fhBody">
+            @foreach(var f in Model.FamilyHistories)
+            {
+              <tr id="fh-@f.Id">
+                <td>@f.Relationship</td><td>@f.Condition</td>
+                <td>@(f.IsOphthalmicCondition?"✓":"")</td>
+                <td><button type="button" class="btn-delete" onclick="deleteFH('@f.Id')">Del</button></td>
+              </tr>
+            }
+            @if(!Model.FamilyHistories.Any()){<tr><td colspan="4" class="text-center text-muted py-2" style="font-size:11px">None on record</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Surgical History CRUD -->
+    <div class="col-md-6">
+      <div class="form-section">
+        <div class="form-section-title d-flex align-items-center justify-content-between">
+          <span><i class="ti ti-scalpel me-2"></i>Surgical History</span>
+          <button type="button" class="btn btn-xs" style="background:rgba(255,255,255,.2);color:#fff;border:none" onclick="openSHModal()">+ Add</button>
+        </div>
+        <div class="form-section-body p-0">
+          <table class="ec-table">
+            <thead><tr><th>Procedure</th><th>Date</th><th>Eye</th><th></th></tr></thead>
+            <tbody id="shBody">
+            @foreach(var s in Model.SurgicalHistories)
+            {
+              <tr id="sh-@s.Id">
+                <td>@s.ProcedureName</td><td style="font-size:11px">@s.SurgeryDate?.ToString("MM/dd/yyyy")</td>
+                <td>@s.Eye</td>
+                <td><button type="button" class="btn-delete" onclick="deleteSH('@s.Id')">Del</button></td>
+              </tr>
+            }
+            @if(!Model.SurgicalHistories.Any()){<tr><td colspan="4" class="text-center text-muted py-2" style="font-size:11px">None on record</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 d-flex gap-2 pb-3">
+      <button type="submit" class="btn btn-ec-primary"><i class="ti ti-device-floppy me-2"></i>Save All Changes</button>
+      <a href="/Patient/Details/@Model.Id" class="btn btn-ec-outline">Cancel</a>
+    </div>
+  </div>
+</form>
+
+<!-- ── Allergy Modal -->
+<div id="allergyModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:400px">
+    <div class="ec-modal-header"><strong>Add Allergy</strong><span onclick="closeModal('allergyModal')" style="cursor:pointer">×</span></div>
+    <div class="ec-modal-body">
+      <input type="hidden" id="allergyPatientId" value="@Model.Id">
+      <div class="mb-2"><label class="fw">Allergen *</label><input type="text" id="aAllergen" class="form-control form-control-sm" required></div>
+      <div class="mb-2"><label class="fw">Severity</label><select id="aSeverity" class="form-select form-select-sm"><option>Mild</option><option>Moderate</option><option>Severe</option><option>Unknown</option></select></div>
+      <div class="mb-2"><label class="fw">Reaction</label><input type="text" id="aReaction" class="form-control form-control-sm"></div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="closeModal('allergyModal')">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="saveAllergy()"><i class="ti ti-device-floppy me-1"></i>Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Medication Modal -->
+<div id="medModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:480px">
+    <div class="ec-modal-header"><strong id="medModalTitle">Add Medication</strong><span onclick="closeModal('medModal')" style="cursor:pointer">×</span></div>
+    <div class="ec-modal-body">
+      <input type="hidden" id="medId">
+      <input type="hidden" id="medPatientId" value="@Model.Id">
+      <div class="row g-2">
+        <div class="col-8"><label class="fw">Medication Name *</label><input type="text" id="mName" class="form-control form-control-sm" required></div>
+        <div class="col-4"><label class="fw">Dosage</label><input type="text" id="mDosage" class="form-control form-control-sm"></div>
+        <div class="col-12"><label class="fw">Instructions</label><input type="text" id="mInstructions" class="form-control form-control-sm"></div>
+        <div class="col-4"><label class="fw">Eye</label><select id="mEye" class="form-select form-select-sm"><option value="">N/A</option><option>OD</option><option>OS</option><option>OU</option></select></div>
+        <div class="col-4"><label class="fw">Status</label><select id="mStatus" class="form-select form-select-sm"><option>Active</option><option>Discontinued</option><option>Holding</option></select></div>
+        <div class="col-4"><label class="fw">Ophthalmic Drop</label><select id="mDrop" class="form-select form-select-sm"><option value="false">No</option><option value="true">Yes</option></select></div>
+      </div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="closeModal('medModal')">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="saveMed()"><i class="ti ti-device-floppy me-1"></i>Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Diagnosis Modal -->
+<div id="dxModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:480px">
+    <div class="ec-modal-header"><strong id="dxModalTitle">Add Diagnosis</strong><span onclick="closeModal('dxModal')" style="cursor:pointer">×</span></div>
+    <div class="ec-modal-body">
+      <input type="hidden" id="dxId">
+      <input type="hidden" id="dxPatientId" value="@Model.Id">
+      <div class="row g-2">
+        <div class="col-4"><label class="fw">ICD-10 *</label><input type="text" id="dxCode" class="form-control form-control-sm" required></div>
+        <div class="col-8"><label class="fw">Description *</label><input type="text" id="dxDesc" class="form-control form-control-sm" required></div>
+        <div class="col-4"><label class="fw">Status</label><select id="dxStatus" class="form-select form-select-sm"><option>Active</option><option>Resolved</option><option>Inactive</option></select></div>
+        <div class="col-4"><label class="fw">Onset Date</label><input type="date" id="dxOnset" class="form-control form-control-sm"></div>
+        <div class="col-4"><label class="fw">Chronic</label><select id="dxChronic" class="form-select form-select-sm"><option value="false">No</option><option value="true">Yes</option></select></div>
+      </div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="closeModal('dxModal')">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="saveDx()"><i class="ti ti-device-floppy me-1"></i>Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Family History Modal -->
+<div id="fhModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:400px">
+    <div class="ec-modal-header"><strong>Add Family History</strong><span onclick="closeModal('fhModal')" style="cursor:pointer">×</span></div>
+    <div class="ec-modal-body">
+      <input type="hidden" id="fhPatientId" value="@Model.Id">
+      <div class="mb-2"><label class="fw">Relationship *</label><select id="fhRel" class="form-select form-select-sm"><option>Parent</option><option>Sibling</option><option>Grandparent</option><option>Child</option><option>Other</option></select></div>
+      <div class="mb-2"><label class="fw">Condition *</label><input type="text" id="fhCond" class="form-control form-control-sm" required></div>
+      <div class="mb-2 form-check"><input type="checkbox" id="fhOphthalmic" class="form-check-input"><label class="form-check-label">Ophthalmic Condition</label></div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="closeModal('fhModal')">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="saveFH()"><i class="ti ti-device-floppy me-1"></i>Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Surgical History Modal -->
+<div id="shModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:400px">
+    <div class="ec-modal-header"><strong>Add Surgical History</strong><span onclick="closeModal('shModal')" style="cursor:pointer">×</span></div>
+    <div class="ec-modal-body">
+      <input type="hidden" id="shPatientId" value="@Model.Id">
+      <div class="mb-2"><label class="fw">Procedure *</label><input type="text" id="shProc" class="form-control form-control-sm" required></div>
+      <div class="row g-2">
+        <div class="col-6"><label class="fw">Date</label><input type="date" id="shDate" class="form-control form-control-sm"></div>
+        <div class="col-6"><label class="fw">Eye</label><select id="shEye" class="form-select form-select-sm"><option value="">N/A</option><option>OD</option><option>OS</option><option>OU</option></select></div>
+      </div>
+    </div>
+    <div class="ec-modal-footer">
+      <button class="btn btn-ec-outline btn-sm" onclick="closeModal('shModal')">Cancel</button>
+      <button class="btn btn-ec-primary btn-sm" onclick="saveSH()"><i class="ti ti-device-floppy me-1"></i>Save</button>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const CSRF = () => document.querySelector('[name=__RequestVerificationToken]')?.value ?? '';
+const toast = (msg,type='success') => {
+  const d=document.createElement('div');
+  const c={success:'#16a34a',danger:'#dc2626',warning:'#d97706',info:'#0284c7'};
+  d.style.cssText=`position:fixed;bottom:20px;right:20px;background:${c[type]};color:#fff;padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2)`;
+  d.textContent=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),3000);
+};
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function openAllergyModal(){ document.getElementById('aAllergen').value=''; document.getElementById('aReaction').value=''; document.getElementById('allergyModal').style.display='flex'; }
+function openMedModal(id='',name='',dosage='',instr='',eye='',status='Active'){
+  document.getElementById('medId').value=id;
+  document.getElementById('mName').value=name;
+  document.getElementById('mDosage').value=dosage;
+  document.getElementById('mInstructions').value=instr;
+  document.getElementById('mEye').value=eye;
+  document.getElementById('mStatus').value=status;
+  document.getElementById('medModalTitle').textContent=id?'Edit Medication':'Add Medication';
+  document.getElementById('medModal').style.display='flex';
+}
+function editMed(id,name,dosage,instr,eye,status){ openMedModal(id,name,dosage,instr,eye,status); }
+function openDxModal(id='',code='',desc='',status='Active'){
+  document.getElementById('dxId').value=id;
+  document.getElementById('dxCode').value=code;
+  document.getElementById('dxDesc').value=desc;
+  document.getElementById('dxStatus').value=status;
+  document.getElementById('dxModalTitle').textContent=id?'Edit Diagnosis':'Add Diagnosis';
+  document.getElementById('dxModal').style.display='flex';
+}
+function editDx(id,code,desc,status){ openDxModal(id,code,desc,status); }
+function openFHModal(){ document.getElementById('fhCond').value=''; document.getElementById('fhModal').style.display='flex'; }
+function openSHModal(){ document.getElementById('shProc').value=''; document.getElementById('shModal').style.display='flex'; }
+
+async function saveAllergy(){
+  const body={id:'00000000-0000-0000-0000-000000000000',patientId:document.getElementById('allergyPatientId').value,allergen:document.getElementById('aAllergen').value,severity:document.getElementById('aSeverity').value,reaction:document.getElementById('aReaction').value};
+  const r=await fetch('/Patient/SaveAllergy',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':CSRF()},body:JSON.stringify(body)});
+  const d=await r.json(); if(d.success){ closeModal('allergyModal'); location.reload(); } else toast('Save failed','danger');
+}
+async function deleteAllergy(id){
+  if(!confirm('Remove this allergy?')) return;
+  const r=await fetch('/Patient/DeleteAllergy?id='+id,{method:'POST',headers:{'RequestVerificationToken':CSRF()}});
+  const d=await r.json(); if(d.success){ document.getElementById('allergy-'+id)?.remove(); toast('Allergy removed'); } else toast('Delete failed','danger');
+}
+async function saveMed(){
+  const body={id:document.getElementById('medId').value||'00000000-0000-0000-0000-000000000000',patientId:document.getElementById('medPatientId').value,medicationName:document.getElementById('mName').value,dosage:document.getElementById('mDosage').value,instructions:document.getElementById('mInstructions').value,eye:document.getElementById('mEye').value,status:document.getElementById('mStatus').value,isOphthalmicDrop:document.getElementById('mDrop').value==='true'};
+  const r=await fetch('/Patient/SaveMedication',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':CSRF()},body:JSON.stringify(body)});
+  const d=await r.json(); if(d.success){ closeModal('medModal'); location.reload(); } else toast('Save failed','danger');
+}
+async function deleteMed(id){
+  if(!confirm('Remove this medication?')) return;
+  const r=await fetch('/Patient/DeleteMedication?id='+id,{method:'POST',headers:{'RequestVerificationToken':CSRF()}});
+  const d=await r.json(); if(d.success){ document.getElementById('med-'+id)?.remove(); toast('Medication removed'); } else toast('Delete failed','danger');
+}
+async function saveDx(){
+  const body={id:document.getElementById('dxId').value||'00000000-0000-0000-0000-000000000000',patientId:document.getElementById('dxPatientId').value,iCD10Code:document.getElementById('dxCode').value,description:document.getElementById('dxDesc').value,status:document.getElementById('dxStatus').value,isChronicCondition:document.getElementById('dxChronic').value==='true'};
+  const r=await fetch('/Patient/SaveDiagnosis',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':CSRF()},body:JSON.stringify(body)});
+  const d=await r.json(); if(d.success){ closeModal('dxModal'); location.reload(); } else toast('Save failed','danger');
+}
+async function deleteDx(id){
+  if(!confirm('Remove this diagnosis?')) return;
+  const r=await fetch('/Patient/DeleteDiagnosis?id='+id,{method:'POST',headers:{'RequestVerificationToken':CSRF()}});
+  const d=await r.json(); if(d.success){ document.getElementById('dx-'+id)?.remove(); toast('Diagnosis removed'); } else toast('Delete failed','danger');
+}
+async function saveFH(){
+  const body={id:'00000000-0000-0000-0000-000000000000',patientId:document.getElementById('fhPatientId').value,relationship:document.getElementById('fhRel').value,condition:document.getElementById('fhCond').value,isOphthalmicCondition:document.getElementById('fhOphthalmic').checked};
+  const r=await fetch('/Patient/SaveFamilyHistory',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':CSRF()},body:JSON.stringify(body)});
+  const d=await r.json(); if(d.success){ closeModal('fhModal'); location.reload(); } else toast('Save failed','danger');
+}
+async function deleteFH(id){
+  if(!confirm('Remove?')) return;
+  const r=await fetch('/Patient/DeleteFamilyHistory?id='+id,{method:'POST',headers:{'RequestVerificationToken':CSRF()}});
+  const d=await r.json(); if(d.success){ document.getElementById('fh-'+id)?.remove(); toast('Removed'); } else toast('Delete failed','danger');
+}
+async function saveSH(){
+  const body={id:'00000000-0000-0000-0000-000000000000',patientId:document.getElementById('shPatientId').value,procedureName:document.getElementById('shProc').value,surgeryDate:document.getElementById('shDate').value||null,eye:document.getElementById('shEye').value,isOphthalmicProcedure:true};
+  const r=await fetch('/Patient/SaveSurgicalHistory',{method:'POST',headers:{'Content-Type':'application/json','RequestVerificationToken':CSRF()},body:JSON.stringify(body)});
+  const d=await r.json(); if(d.success){ closeModal('shModal'); location.reload(); } else toast('Save failed','danger');
+}
+async function deleteSH(id){
+  if(!confirm('Remove?')) return;
+  const r=await fetch('/Patient/DeleteSurgicalHistory?id='+id,{method:'POST',headers:{'RequestVerificationToken':CSRF()}});
+  const d=await r.json(); if(d.success){ document.getElementById('sh-'+id)?.remove(); toast('Removed'); } else toast('Delete failed','danger');
+}
+</script>
+}

@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "HIS Overview";
+    ViewData["HeaderActions"] = "<a href='/Dashboard' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Dashboard</a>";
+}
+<div class="ec-kpi-grid mb-3">
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-users"></i></div><div class="ec-kpi-value">@ViewBag.TotalPatients</div><div class="ec-kpi-label">Total Patients</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-id-badge"></i></div><div class="ec-kpi-value">@ViewBag.TotalStaff</div><div class="ec-kpi-label">Active Staff</div></div>
+  <div class="ec-kpi kpi-accent"><div class="ec-kpi-icon"><i class="ti ti-scalpel"></i></div><div class="ec-kpi-value">@ViewBag.TodaySurgeries</div><div class="ec-kpi-label">Today's Surgeries</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-device-mobile"></i></div><div class="ec-kpi-value">@ViewBag.PendingPortalReqs</div><div class="ec-kpi-label">Portal Requests</div></div>
+  <div class="ec-kpi kpi-danger"><div class="ec-kpi-icon"><i class="ti ti-package"></i></div><div class="ec-kpi-value">@ViewBag.LowStockItems</div><div class="ec-kpi-label">Low Stock Items</div></div>
+  <div class="ec-kpi kpi-danger"><div class="ec-kpi-icon"><i class="ti ti-alert-triangle"></i></div><div class="ec-kpi-value">@ViewBag.ActiveAlerts</div><div class="ec-kpi-label">CDSS Alerts</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-license"></i></div><div class="ec-kpi-value">@ViewBag.PendingAuths</div><div class="ec-kpi-label">Pending Prior Auths</div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-zap"></i>Admin Actions</h2></div><div class="ec-card-body d-grid gap-2">
+      <a href="/Admin/Staff" class="btn btn-ec-primary"><i class="ti ti-id-badge me-2"></i>Staff Management</a>
+      <a href="/Admin/AuditLog" class="btn btn-ec-outline"><i class="ti ti-shield me-2"></i>HIPAA Audit Log</a>
+      <a href="/Admin/Integration" class="btn btn-ec-outline"><i class="ti ti-arrows-exchange me-2"></i>Integration / FHIR</a>
+      <a href="/Admin/Reports" class="btn btn-ec-outline"><i class="ti ti-chart-bar me-2"></i>Performance Reports</a>
+      <a href="/CDSS/Alerts" class="btn btn-ec-outline"><i class="ti ti-alert-triangle me-2"></i>CDSS Alerts</a>
+      <a href="/RCM/PriorAuths" class="btn btn-ec-outline"><i class="ti ti-license me-2"></i>Prior Authorizations</a>
+    </div></div>
+  </div>
+  <div class="col-md-8">
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-calendar"></i>Today's Staff Schedule</h2></div>
+    <div class="ec-card-body p-0"><table class="ec-table"><thead><tr><th>Staff</th><th>Shift Start</th><th>Shift End</th><th>Type</th><th>Status</th></tr></thead>
+    <tbody>
+    @foreach(var s in ViewBag.StaffSchedule as List<EyeCareEHR.Core.Entities.StaffSchedule>??new()){<tr>
+      <td>@s.StaffId</td><td>@s.ShiftStart.ToString("h:mm tt")</td><td>@s.ShiftEnd.ToString("h:mm tt")</td>
+      <td>@s.ShiftType</td><td><span class="ec-badge @(s.IsApproved?"ec-badge-success":"ec-badge-muted")">@s.Status</span></td>
+    </tr>}
+    @if(!(ViewBag.StaffSchedule is List<EyeCareEHR.Core.Entities.StaffSchedule> ss && ss.Any())){<tr><td colspan="5" class="text-center text-muted py-4">No staff scheduled today.</td></tr>}
+    </tbody></table></div></div>
+  </div>
+</div>

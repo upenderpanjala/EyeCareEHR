@@ -1,0 +1,112 @@
+@model List<EyeCareEHR.Core.Entities.WaitlistEntry>
+@{
+    ViewData["Title"] = "Waitlist";
+    ViewData["HeaderActions"] = "<button onclick=\"document.getElementById('addWaitModal').style.display='flex'\" class='btn btn-ec-primary btn-sm'><i class='ti ti-user-plus me-1'></i>Add to Waitlist</button><a href='/PMS/Queue' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Queue</a>";
+}
+<div class="row g-2 mb-3">
+  <div class="col-md-4"><div class="ec-kpi text-center py-3" style="border-top:3px solid #004B8E"><div style="font-size:24px;font-weight:800;color:#004B8E">@Model.Count</div><div style="font-size:11px;color:#6b7280">On Waitlist</div></div></div>
+  <div class="col-md-4"><div class="ec-kpi text-center py-3" style="border-top:3px solid #dc2626"><div style="font-size:24px;font-weight:800;color:#dc2626">@Model.Count(x=>x.Priority=="High"||x.Priority=="Urgent")</div><div style="font-size:11px;color:#6b7280">High Priority</div></div></div>
+  <div class="col-md-4"><div class="ec-kpi text-center py-3" style="border-top:3px solid #16a34a"><div style="font-size:24px;font-weight:800;color:#16a34a">@Model.Count(x=>x.Status=="Contacted")</div><div style="font-size:11px;color:#6b7280">Contacted Today</div></div></div>
+</div>
+
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-clock-pause"></i>Appointment Waitlist</h2>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Patient</th><th>Appointment Type</th><th>Provider</th><th>Earliest Available</th><th>Added</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var w in Model.OrderByDescending(x=>x.Priority=="Urgent").ThenByDescending(x=>x.Priority=="High").ThenBy(x=>x.CreatedAt))
+      {
+        var priColor = w.Priority switch {"Urgent"=>"#dc2626","High"=>"#d97706","Normal"=>"#0284c7",_=>"#6b7280"};
+        <tr>
+          <td>
+            <a href="/PatientDashboard/Index/@w.PatientId" style="font-weight:700;font-size:12px;color:#004B8E">@w.Patient?.FullName</a>
+            <div style="font-size:10px;color:#6b7280">@w.Patient?.MRN &bull; @w.Patient?.Phone</div>
+          </td>
+          <td style="font-size:11px">@w.AppointmentType</td>
+          <td style="font-size:11px">@(w.PreferredProviderId != null ? "Requested" : "Any")</td>
+          <td style="font-size:11px">@w.PreferredDateFrom?.ToString("MM/dd/yyyy")</td>
+          <td style="font-size:11px;white-space:nowrap">@w.CreatedAt.ToString("MM/dd/yyyy")</td>
+          <td><span style="background:@(priColor)18;color:@priColor;border:1px solid @(priColor)30;border-radius:12px;padding:1px 9px;font-size:10px;font-weight:700">@w.Priority</span></td>
+          <td>
+            @{var sc = w.Status switch {"Contacted"=>"ec-badge-success","Scheduled"=>"ec-badge-info",_=>"ec-badge-muted"};}
+            <span class="ec-badge @sc">@w.Status</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:3px">
+              <a href="/Appointment/Create?patientId=@w.PatientId" class="btn-view" style="font-size:10px">Schedule</a>
+              <form method="post" asp-action="RemoveWaitlist" asp-controller="PMS" asp-route-id="@w.Id" style="margin:0" onsubmit="return confirm('Remove from waitlist?')">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-delete" style="font-size:10px">Remove</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any()){<tr><td colspan="8" style="text-align:center;padding:40px;color:#9ca3af">Waitlist is empty.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add to Waitlist Modal -->
+<div id="addWaitModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:480px">
+    <div class="ec-modal-header">Add to Waitlist <button class="close" onclick="document.getElementById('addWaitModal').style.display='none'">×</button></div>
+    <form asp-action="AddWaitlist" asp-controller="PMS" method="post">
+      @Html.AntiForgeryToken()
+      <div class="ec-modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="fw">Patient *</label>
+            <input type="hidden" name="PatientId" id="wlPatId">
+            <div style="position:relative">
+              <input type="text" id="wlPatSearch" class="form-control form-control-sm" placeholder="Search patient..." oninput="wlSearch(this.value)" autocomplete="off" required>
+              <div id="wlDrop" style="position:absolute;left:0;right:0;top:100%;z-index:999;background:#fff;border:1px solid #dee2e6;border-top:none;border-radius:0 0 5px 5px;max-height:180px;overflow-y:auto;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+            </div>
+          </div>
+          <div class="col-12"><label class="fw">Appointment Type *</label>
+            <select name="AppointmentType" class="form-select form-select-sm" required>
+              <option value="">— Select Type —</option>
+              @foreach(var t in new[]{"Comprehensive Eye Exam","Glaucoma Follow-Up","Retina Follow-Up","Intravitreal Injection","Cataract Consultation","Post-Op Visit","Urgent Consult","Contact Lens Exam","Pediatric Exam"}){<option>@t</option>}
+            </select>
+          </div>
+          <div class="col-6"><label class="fw">Priority</label>
+            <select name="Priority" class="form-select form-select-sm">
+              <option value="Normal">Normal</option><option value="High">High</option><option value="Urgent">Urgent</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="fw">Earliest Available</label>
+            <input name="PreferredDateFrom" type="date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")">
+          </div>
+          <div class="col-12"><label class="fw">Notes</label><textarea name="Notes" class="form-control form-control-sm" rows="2" placeholder="Reason for waitlist, special requests..."></textarea></div>
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('addWaitModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-user-plus me-1"></i>Add to Waitlist</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+async function wlSearch(q){
+  const drop = document.getElementById('wlDrop');
+  if(q.length<2){drop.style.display='none';return;}
+  const r = await fetch('/Patient/Search?q='+encodeURIComponent(q));
+  const data = await r.json();
+  drop.innerHTML = data.map(p=>`<div onmousedown="selectWlPt('${p.id}','${p.fullName}','${p.mRN}')" style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''"><strong style="color:#004B8E">${p.fullName}</strong> <span style="color:#6b7280">${p.mRN}</span></div>`).join('');
+  drop.style.display = data.length?'block':'none';
+}
+function selectWlPt(id,name,mrn){
+  document.getElementById('wlPatId').value = id;
+  document.getElementById('wlPatSearch').value = name+' ('+mrn+')';
+  document.getElementById('wlDrop').style.display='none';
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#wlPatSearch')&&!e.target.closest('#wlDrop')) document.getElementById('wlDrop').style.display='none';});
+</script>
+}

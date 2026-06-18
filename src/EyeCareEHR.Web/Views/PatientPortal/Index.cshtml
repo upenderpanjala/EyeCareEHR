@@ -1,0 +1,99 @@
+@{
+    Layout = "_PortalLayout";
+    ViewData["Title"] = "Home";
+    var patient = ViewBag.Patient as EyeCareEHR.Core.Entities.Patient;
+    var pending = ViewBag.PendingSignatures as List<EyeCareEHR.Core.Entities.PatientDocument> ?? new();
+    var appts   = ViewBag.UpcomingAppointments as List<EyeCareEHR.Core.Entities.Appointment> ?? new();
+    var docs    = ViewBag.RecentDocuments as List<EyeCareEHR.Core.Entities.PatientDocument> ?? new();
+    int unread  = ViewBag.UnreadMessages as int? ?? 0;
+}
+
+<h4 style="color:#004B8E;font-weight:700;margin-bottom:4px">Welcome, @patient?.FirstName</h4>
+<p style="color:#6b7280;font-size:13px;margin-bottom:20px">Account # @patient?.MRN &nbsp;|&nbsp; DOB @patient?.DateOfBirth.ToString("MM/dd/yyyy")</p>
+
+@if (pending.Any())
+{
+    <div class="portal-card" style="border:2px solid #F68026;background:#fff7ed">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <i class="ti ti-file-alert" style="font-size:24px;color:#F68026"></i>
+            <div>
+                <div style="font-weight:700;color:#9a3412">Action Needed: @pending.Count document(s) require your signature</div>
+                <div style="font-size:12px;color:#6b7280">Per HIPAA, please review and electronically sign these forms before your next visit.</div>
+            </div>
+        </div>
+        @foreach (var d in pending)
+        {
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #fed7aa">
+                <span style="font-size:13px"><i class="ti ti-file-text me-1"></i>@d.DocumentName</span>
+                <a href="/PatientPortal/Documents" class="btn btn-sm" style="background:#F68026;color:#fff">Review &amp; Sign</a>
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="portal-card text-center">
+            <i class="ti ti-calendar" style="font-size:28px;color:#004B8E"></i>
+            <div style="font-size:22px;font-weight:700;margin-top:6px">@appts.Count</div>
+            <div style="font-size:12px;color:#6b7280">Upcoming Visits</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="portal-card text-center">
+            <i class="ti ti-message" style="font-size:28px;color:#004B8E"></i>
+            <div style="font-size:22px;font-weight:700;margin-top:6px">@unread</div>
+            <div style="font-size:12px;color:#6b7280">Unread Messages</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="portal-card text-center">
+            <i class="ti ti-file-text" style="font-size:28px;color:#004B8E"></i>
+            <div style="font-size:22px;font-weight:700;margin-top:6px">@docs.Count</div>
+            <div style="font-size:12px;color:#6b7280">Documents on File</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="portal-card text-center">
+            <i class="ti ti-shield-check" style="font-size:28px;color:@(patient?.HipaaConsentSigned==true?"#16a34a":"#dc2626")"></i>
+            <div style="font-size:14px;font-weight:700;margin-top:6px">@(patient?.HipaaConsentSigned==true?"Consent on file":"Consent pending")</div>
+            <div style="font-size:12px;color:#6b7280">HIPAA Privacy Notice</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="portal-card">
+            <h6 style="font-weight:700;color:#004B8E">Upcoming Appointments</h6>
+            @if (!appts.Any())
+            {
+                <div style="text-align:center;color:#6b7280;font-size:13px;padding:16px 0">No upcoming appointments.</div>
+            }
+            @foreach (var a in appts)
+            {
+                <div style="padding:8px 0;border-bottom:1px solid #f0f0f0">
+                    <div style="font-weight:600;font-size:13px">@a.ScheduledStart.ToString("ddd, MMM d, yyyy — h:mm tt")</div>
+                    <div style="font-size:12px;color:#6b7280">@a.AppointmentType &nbsp;•&nbsp; @a.Status</div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="portal-card">
+            <h6 style="font-weight:700;color:#004B8E">Recent Documents</h6>
+            @if (!docs.Any())
+            {
+                <div style="text-align:center;color:#6b7280;font-size:13px;padding:16px 0">No documents yet.</div>
+            }
+            @foreach (var d in docs)
+            {
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0">
+                    <span style="font-size:13px"><i class="ti ti-file me-1"></i>@d.DocumentName</span>
+                    <span class="badge @(d.IsSigned ? "bg-success" : "bg-secondary")" style="font-size:10px">@(d.IsSigned ? "Signed" : d.Category)</span>
+                </div>
+            }
+            <a href="/PatientPortal/Documents" class="btn btn-sm btn-outline-primary mt-2 w-100">View All / Upload Document</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,211 @@
+@model EyeCareEHR.Core.Entities.Prescription
+@{
+    ViewData["Title"] = "New Prescription";
+    ViewData["HeaderActions"] = $"<a href='/Pharmacy/PatientMeds?patientId={Model.PatientId}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient Meds</a>";
+}
+
+<div class="ec-card" style="max-width:780px">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-prescription"></i>
+      New Prescription — @ViewBag.Patient?.FullName
+      @if(ViewBag.Patient != null){
+        <span style="font-size:11px;font-weight:400;opacity:.8;margin-left:8px">@ViewBag.Patient?.MRN</span>
+      }
+    </h2>
+  </div>
+  <div class="ec-card-body">
+    <form asp-action="Prescribe" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="PatientId"      value="@Model.PatientId"/>
+      <input type="hidden" name="ClinicalNoteId" value="@Model.ClinicalNoteId"/>
+      <input type="hidden" name="PrescriberId"   value="@Model.PrescriberId"/>
+      <input type="hidden" name="PracticeId"     value="@Model.PracticeId"/>
+
+      <!-- Drug Search Row -->
+      <div class="row g-3 mb-3">
+        <div class="col-12">
+          <label class="fw">Drug Name * <span style="font-size:10px;color:#6b7280;font-weight:400">(type to search formulary)</span></label>
+          <div style="position:relative">
+            <input type="text" id="drugSearch" class="form-control form-control-sm"
+                   placeholder="Search: PATADAY, Timolol, Latanoprost, Prednisolone..."
+                   autocomplete="off" oninput="searchDrug(this.value)">
+            <div id="drugDrop" style="position:absolute;left:0;right:0;top:100%;z-index:1000;background:#fff;border:1px solid #dee2e6;border-radius:0 0 6px 6px;max-height:260px;overflow-y:auto;display:none;box-shadow:0 4px 16px rgba(0,0,0,.12)"></div>
+          </div>
+          <input type="hidden" name="DrugName" id="drugNameHidden" value=""/>
+        </div>
+      </div>
+
+      <!-- Selected Drug Card (shows after selection) -->
+      <div id="selectedDrugCard" style="display:none;background:#f0f7ff;border:1px solid #bfdbfe;border-radius:6px;padding:10px 14px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <div id="sdName" style="font-weight:700;font-size:13px;color:#004B8E"></div>
+            <div id="sdCategory" style="font-size:11px;color:#6b7280"></div>
+          </div>
+          <button type="button" onclick="clearDrug()" style="margin-left:auto;background:none;border:none;color:#dc2626;font-size:12px;cursor:pointer">✕ Change</button>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="fw">Strength</label>
+          <input asp-for="Strength" id="fStrength" class="form-control form-control-sm" placeholder="e.g. 0.005%">
+        </div>
+        <div class="col-md-3">
+          <label class="fw">Dosage Form</label>
+          <select asp-for="DosageForm" id="fDosageForm" class="form-select form-select-sm">
+            <option>Ophthalmic Solution</option>
+            <option>Ophthalmic Suspension</option>
+            <option>Ophthalmic Ointment</option>
+            <option>Ophthalmic Gel</option>
+            <option>Tablet</option>
+            <option>Capsule</option>
+            <option>Solution</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="fw">NDC Code</label>
+          <input asp-for="NDCCode" id="fNDC" class="form-control form-control-sm" placeholder="NDC">
+        </div>
+        <div class="col-md-3">
+          <label class="fw">Eye</label>
+          <select asp-for="Eye" id="fEye" class="form-select form-select-sm">
+            <option value="">N/A (systemic)</option>
+            <option>OD</option><option>OS</option><option value="OU">OU (Both Eyes)</option>
+          </select>
+        </div>
+        <div class="col-md-8">
+          <label class="fw">Directions / Sig *</label>
+          <input asp-for="Directions" id="fDirections" class="form-control form-control-sm"
+                 placeholder="e.g. 1 drop in each eye twice daily" required>
+        </div>
+        <div class="col-md-4">
+          <label class="fw">Drops Per Day</label>
+          <input asp-for="DropsPerDay" id="fDropsPerDay" class="form-control form-control-sm" placeholder="e.g. 2 drops/day">
+        </div>
+        <div class="col-md-3">
+          <label class="fw">Quantity</label>
+          <input asp-for="Quantity" id="fQty" type="number" class="form-control form-control-sm" value="1">
+        </div>
+        <div class="col-md-2">
+          <label class="fw">Unit</label>
+          <select asp-for="QuantityUnit" class="form-select form-select-sm">
+            <option>mL</option><option>g</option><option>Tabs</option><option>Caps</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="fw">Refills</label>
+          <input asp-for="Refills" type="number" class="form-control form-control-sm" value="0" min="0" max="12">
+        </div>
+        <div class="col-md-5">
+          <label class="fw">Pharmacy Name</label>
+          <input asp-for="PharmacyName" class="form-control form-control-sm"
+                 placeholder="Pharmacy name" placeholder="Enter pharmacy name">
+        </div>
+        <div class="col-12">
+          <label class="fw">Special Instructions / Notes</label>
+          <textarea asp-for="SpecialInstructions" class="form-control form-control-sm" rows="2"
+                    placeholder="e.g. Refrigerate. Do not use if solution changes colour."></textarea>
+        </div>
+        <div class="col-12 d-flex gap-4 flex-wrap">
+          <div class="form-check">
+            <input asp-for="IsOphthalmicDrop" type="checkbox" id="fOphthalmic" class="form-check-input">
+            <label class="form-check-label fw-semibold">Ophthalmic Drop</label>
+          </div>
+          <div class="form-check">
+            <input asp-for="IsElectronic" type="checkbox" class="form-check-input" checked>
+            <label class="form-check-label fw-semibold">Send Electronically (eRx)</label>
+          </div>
+          <div class="form-check">
+            <input asp-for="IsControlledSubstance" type="checkbox" class="form-check-input">
+            <label class="form-check-label fw-semibold text-danger">Controlled Substance</label>
+          </div>
+        </div>
+        <div class="col-12 d-flex gap-2 pt-2 border-top">
+          <button type="submit" class="btn btn-ec-primary">
+            <i class="ti ti-prescription me-2"></i>Create Prescription
+          </button>
+          <a href="/Pharmacy/PatientMeds?patientId=@Model.PatientId" class="btn btn-ec-outline">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+// Full ophthalmic drug formulary with defaults
+const DRUGS = [
+  {n:'PATADAY Once Daily Relief (olopatadine 0.2%)', s:'0.2%', f:'Ophthalmic Solution', ndc:'0023-9212-05', dir:'1 drop in each eye once daily', qty:2.5, unit:'mL', ref:3, eye:'OU', ophthalmic:true, cat:'Antihistamine / Allergy'},
+  {n:'PATADAY Extra Strength (olopatadine 0.7%)',    s:'0.7%', f:'Ophthalmic Solution', ndc:'0023-9213-05', dir:'1 drop in each eye once daily', qty:2.5, unit:'mL', ref:3, eye:'OU', ophthalmic:true, cat:'Antihistamine / Allergy'},
+  {n:'RESTASIS (cyclosporine 0.05%)',                s:'0.05%',f:'Ophthalmic Emulsion',  ndc:'0023-9184-30', dir:'1 drop in each eye twice daily', qty:30, unit:'vials', ref:5, eye:'OU', ophthalmic:true, cat:'Dry Eye / Immunomodulator'},
+  {n:'XIIDRA (lifitegrast 5%)',                      s:'5%',   f:'Ophthalmic Solution', ndc:'0078-0732-15', dir:'1 drop in each eye twice daily', qty:60, unit:'vials', ref:5, eye:'OU', ophthalmic:true, cat:'Dry Eye'},
+  {n:'LUMIGAN 0.01% (bimatoprost)',                  s:'0.01%',f:'Ophthalmic Solution', ndc:'0023-9227-03', dir:'1 drop in each eye at bedtime', qty:3,  unit:'mL', ref:5, eye:'OU', ophthalmic:true, cat:'Glaucoma – Prostaglandin'},
+  {n:'XALATAN (latanoprost 0.005%)',                 s:'0.005%',f:'Ophthalmic Solution',ndc:'0049-0040-68', dir:'1 drop in each eye at bedtime', qty:2.5,unit:'mL', ref:5, eye:'OU', ophthalmic:true, cat:'Glaucoma – Prostaglandin'},
+  {n:'TRAVATAN Z (travoprost 0.004%)',               s:'0.004%',f:'Ophthalmic Solution',ndc:'0065-0043-25', dir:'1 drop in each eye at bedtime', qty:2.5,unit:'mL', ref:5, eye:'OU', ophthalmic:true, cat:'Glaucoma – Prostaglandin'},
+  {n:'TIMOPTIC 0.5% (timolol maleate)',              s:'0.5%', f:'Ophthalmic Solution', ndc:'0006-3373-04', dir:'1 drop in each eye twice daily', qty:5,  unit:'mL', ref:6, eye:'OU', ophthalmic:true, cat:'Glaucoma – Beta Blocker'},
+  {n:'COSOPT (dorzolamide/timolol)',                 s:'2%/0.5%',f:'Ophthalmic Solution',ndc:'0006-3636-35',dir:'1 drop in each eye twice daily',qty:5, unit:'mL', ref:6, eye:'OU', ophthalmic:true, cat:'Glaucoma – Combination'},
+  {n:'ALPHAGAN P (brimonidine 0.1%)',                s:'0.1%', f:'Ophthalmic Solution', ndc:'0023-9177-05', dir:'1 drop in each eye three times daily', qty:5, unit:'mL', ref:5, eye:'OU', ophthalmic:true, cat:'Glaucoma – Alpha Agonist'},
+  {n:'PRED FORTE (prednisolone acetate 1%)',         s:'1%',   f:'Ophthalmic Suspension',ndc:'0023-0053-05',dir:'1 drop in affected eye every 2 hours initially', qty:5, unit:'mL', ref:0, eye:'OD', ophthalmic:true, cat:'Corticosteroid / Anti-inflammatory'},
+  {n:'TOBRADEX (tobramycin/dexamethasone)',          s:'0.3%/0.1%',f:'Ophthalmic Suspension',ndc:'0065-0647-05',dir:'Apply 1-2 drops to affected eye every 4-6 hours', qty:5, unit:'mL', ref:0, eye:'OD', ophthalmic:true, cat:'Antibiotic + Steroid'},
+  {n:'VIGAMOX (moxifloxacin 0.5%)',                 s:'0.5%', f:'Ophthalmic Solution', ndc:'0065-4066-03', dir:'1 drop in affected eye 3 times daily for 7 days', qty:3, unit:'mL', ref:0, eye:'OD', ophthalmic:true, cat:'Antibiotic – Fluoroquinolone'},
+  {n:'ZYMAXID (gatifloxacin 0.5%)',                 s:'0.5%', f:'Ophthalmic Solution', ndc:'0023-9206-05', dir:'1 drop in affected eye every 2 hours while awake x2 days, then QID x 5 days', qty:2.5, unit:'mL', ref:0, eye:'OD', ophthalmic:true, cat:'Antibiotic – Fluoroquinolone'},
+  {n:'MACUGEN (pegaptanib sodium)',                  s:'0.3mg/90mcL',f:'Intravitreal Injection',ndc:'0469-0900-06',dir:'0.3mg intravitreal injection every 6 weeks', qty:1, unit:'vials', ref:0, eye:'',ophthalmic:true, cat:'Anti-VEGF / Retina'},
+  {n:'AVASTIN (bevacizumab) — off label',            s:'1.25mg/0.05mL',f:'Intravitreal Injection',ndc:'',dir:'1.25mg intravitreal injection monthly or PRN', qty:1, unit:'vials', ref:0, eye:'', ophthalmic:true, cat:'Anti-VEGF / Retina'},
+  {n:'EYLEA (aflibercept 2mg)',                      s:'2mg',  f:'Intravitreal Injection',ndc:'0024-5894-50',dir:'2mg intravitreal injection every 4 weeks x3 months, then every 8 weeks', qty:1, unit:'vials', ref:0, eye:'', ophthalmic:true, cat:'Anti-VEGF / Retina'},
+  {n:'Metformin 500mg',    s:'500mg',  f:'Tablet',   ndc:'',dir:'1 tablet by mouth twice daily with meals', qty:60, unit:'Tabs', ref:5, eye:'', ophthalmic:false, cat:'Antidiabetic'},
+  {n:'Lisinopril 10mg',    s:'10mg',   f:'Tablet',   ndc:'',dir:'1 tablet by mouth once daily', qty:30, unit:'Tabs', ref:11, eye:'', ophthalmic:false, cat:'Antihypertensive'},
+  {n:'Aspirin 81mg',       s:'81mg',   f:'Tablet',   ndc:'',dir:'1 tablet by mouth once daily with food', qty:30, unit:'Tabs', ref:11, eye:'', ophthalmic:false, cat:'Antiplatelet'},
+];
+
+function searchDrug(q){
+  const dd=document.getElementById('drugDrop');
+  if(q.length<2){dd.style.display='none';return;}
+  const matches=DRUGS.filter(d=>d.n.toLowerCase().includes(q.toLowerCase())||d.cat.toLowerCase().includes(q.toLowerCase()));
+  if(!matches.length){dd.innerHTML='<div style="padding:10px 12px;color:#6b7280;font-size:12px">No drugs found — type more characters</div>';dd.style.display='block';return;}
+  dd.innerHTML=matches.map(d=>`
+    <div onmousedown="selectDrug(${JSON.stringify(d).replace(/"/g,'&quot;')})"
+         style="padding:9px 13px;cursor:pointer;border-bottom:1px solid #f3f4f6;font-size:12px"
+         onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''">
+      <div style="font-weight:700;color:#004B8E">${d.n}</div>
+      <div style="font-size:10px;color:#6b7280">${d.cat} &bull; ${d.s} &bull; ${d.f}</div>
+    </div>`).join('');
+  dd.style.display='block';
+}
+
+function selectDrug(d){
+  // Fill hidden + visible inputs
+  document.getElementById('drugNameHidden').value = d.n;
+  document.getElementById('drugSearch').value     = d.n;
+  document.getElementById('fStrength').value      = d.s;
+  document.getElementById('fNDC').value           = d.ndc||'';
+  document.getElementById('fDirections').value    = d.dir;
+  document.getElementById('fQty').value           = d.qty;
+  document.getElementById('fDropsPerDay').value   = d.dropsPerDay||'';
+  // Set selects
+  setSelect('fDosageForm', d.f);
+  setSelect('fEye', d.eye);
+  // Ophthalmic checkbox
+  document.getElementById('fOphthalmic').checked = d.ophthalmic;
+  // Show selected card
+  document.getElementById('sdName').textContent     = d.n;
+  document.getElementById('sdCategory').textContent = d.cat + ' — ' + d.s;
+  document.getElementById('selectedDrugCard').style.display = 'block';
+  document.getElementById('drugDrop').style.display = 'none';
+}
+
+function setSelect(id, val){
+  const s=document.getElementById(id); if(!s) return;
+  for(let o of s.options){ if(o.value===val||o.text===val){s.value=o.value;return;} }
+}
+function clearDrug(){
+  document.getElementById('drugSearch').value='';
+  document.getElementById('drugNameHidden').value='';
+  document.getElementById('selectedDrugCard').style.display='none';
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#drugSearch')&&!e.target.closest('#drugDrop'))
+    document.getElementById('drugDrop').style.display='none';
+});
+</script>
+}

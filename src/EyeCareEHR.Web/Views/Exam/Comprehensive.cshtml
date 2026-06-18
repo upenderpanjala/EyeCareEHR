@@ -1,0 +1,371 @@
+@model EyeCareEHR.Web.Controllers.ExamVm
+@{
+    ViewData["Title"] = "Comprehensive Eye Exam";
+    var p = Model.Patient;
+    ViewData["HeaderActions"] = $"<a href='/PatientDashboard/Index/{p.Id}' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Patient</a><a href='/Patient' class='btn btn-ec-outline btn-sm'><i class='ti ti-users me-1'></i>Patient List</a>";
+}
+@section Styles {
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/css/select2.min.css" />
+<style>
+.ec-va-input { width:80px; text-align:center; }
+.ec-iop-input { width:70px; text-align:center; }
+.section-card { background:var(--ec-bg-card); border:1px solid var(--ec-border); border-radius:var(--ec-radius-lg); padding:20px; margin-bottom:16px; }
+.macro-btn { font-size:10px; padding:3px 8px; border-radius:20px; border:1px solid var(--ec-border); background:var(--ec-bg); cursor:pointer; transition:all .15s; }
+.macro-btn:hover { background:var(--ec-primary-xlight); border-color:var(--ec-primary); color:var(--ec-primary); }
+</style>
+}
+
+<!-- Patient Strip -->
+<div class="ec-patient-header">
+    <div class="ec-patient-avatar">@p.FirstName[0]@p.LastName[0]</div>
+    <div style="flex:1">
+        <div class="ec-patient-name">@p.FullName</div>
+        <div class="ec-patient-meta">
+            <span><i class="ti ti-id-badge"></i> @p.MRN</span>
+            <span><i class="ti ti-calendar"></i> @p.DateOfBirth.ToString("MM/dd/yyyy") (Age @p.Age)</span>
+            <span><i class="ti ti-gender-bigender"></i> @p.Gender</span>
+            @if (p.Insurances?.Any() == true)
+            {
+                <span><i class="ti ti-shield"></i> @p.Insurances.First().InsurancePlan?.PayerName</span>
+            }
+        </div>
+        <div class="ec-patient-tags">
+            @if (p.IsRetinaPatient) { <span class="ec-patient-tag retina">Retina</span> }
+            @if (p.IsPediatricPatient) { <span class="ec-patient-tag pediatric">Pediatric</span> }
+            @if (p.IsDiabeticPatient) { <span class="ec-patient-tag diabetic">Diabetic</span> }
+            @if (p.IsGlaucomaPatient) { <span class="ec-patient-tag glaucoma">Glaucoma</span> }
+        </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+        <span id="ec-autosave-indicator" class="ec-autosave"><i class="ti ti-check"></i><span>Ready</span></span>
+        <span class="ec-badge ec-badge-warning">DRAFT</span>
+    </div>
+</div>
+
+@if (p.Allergies?.Any() == true)
+{
+    <div class="ec-alert ec-alert-danger">
+        <i class="ti ti-alert-circle"></i>
+        <div>
+            <strong>Allergies:</strong>
+            @string.Join(", ", p.Allergies.Select(a => $"{a.Allergen} ({a.Severity})"))
+        </div>
+    </div>
+}
+
+<div id="ec-exam-workspace" data-note-id="@Model.Note.Id">
+<form method="post" action="/Exam/Save" id="exam-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="NoteId" value="@Model.Note.Id" />
+
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:0;height:calc(100vh - 280px)">
+        <!-- Section Nav -->
+        <nav class="ec-exam-nav" aria-label="Exam sections">
+            <div style="padding:12px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ec-text-muted)">Exam Sections</div>
+            @foreach (var s in new[]{"cc","hpi","ocular","va","refraction","iop","pupils","eom","slitlamp","dilated","assessment","orders","billing"})
+            {
+                var labels = new Dictionary<string,string>{ {"cc","Chief Complaint"},{"hpi","HPI"},{"ocular","Ocular Hx"},{"va","Visual Acuity"},{"refraction","Refraction"},{"iop","IOP"},{"pupils","Pupils / EOMs"},{"eom","Color / Stereo"},{"slitlamp","Slit Lamp"},{"dilated","Dilated Exam"},{"assessment","Assessment & Plan"},{"orders","Orders"},{"billing","Billing"} };
+                var icons = new Dictionary<string,string>{ {"cc","ti-message"},{"hpi","ti-notes"},{"ocular","ti-history"},{"va","ti-eye"},{"refraction","ti-eye-check"},{"iop","ti-gauge"},{"pupils","ti-circle"},{"eom","ti-arrows-move"},{"slitlamp","ti-microscope"},{"dilated","ti-aperture"},{"assessment","ti-clipboard-list"},{"orders","ti-prescription"},{"billing","ti-receipt"} };
+                <div class="ec-exam-nav-item @(s == "cc" ? "active" : "")" data-section="@s" onclick="scrollTo('@s')">
+                    <i class="ti @(icons.GetValueOrDefault(s,"ti-dot"))"></i>
+                    @labels.GetValueOrDefault(s, s)
+                </div>
+            }
+        </nav>
+
+        <!-- Exam Content -->
+        <div class="ec-exam-panel" id="exam-scroll-container">
+
+            <!-- Chief Complaint -->
+            <div id="section-cc" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-message"></i>Chief Complaint</div>
+                <textarea name="ChiefComplaint" id="ChiefComplaint" class="form-control ec-exam-field" rows="2" placeholder="Patient's chief complaint in their own words…">@Model.Note.ChiefComplaint</textarea>
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                    @foreach (var m in new[]{"Blurry vision","Eye pain","Floaters","Flashes","Red eye","Eye exam","Follow-up injection","Vision loss","Headache"})
+                    {
+                        <button type="button" class="macro-btn" data-macro="@m" data-target="ChiefComplaint">@m</button>
+                    }
+                </div>
+            </div>
+
+            <!-- HPI -->
+            <div id="section-hpi" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-notes"></i>History of Present Illness</div>
+                <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+                    <button type="button" id="btn-voice-record" class="btn btn-sm btn-ec-outline">
+                        <i class="ti ti-microphone"></i> Voice
+                    </button>
+                    <button type="button" id="btn-ai-generate" class="btn btn-sm" style="background:linear-gradient(135deg,#004B8E,#F68026);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600" onclick="EC.Exam.generateAINote()">
+                        ✨ AI Generate Note
+                    </button>
+                </div>
+                <textarea name="HistoryOfPresentIllness" id="HistoryOfPresentIllness" class="form-control ec-exam-field" rows="5" placeholder="Document history of present illness…">@Model.Note.HistoryOfPresentIllness</textarea>
+            </div>
+
+            <!-- Visual Acuity -->
+            <div id="section-va" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-eye"></i>Visual Acuity</div>
+                <div style="display:grid;grid-template-columns:100px 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:12px">
+                    <div></div>
+                    <label class="form-label text-center mb-0">Distance</label>
+                    <label class="form-label text-center mb-0">Near</label>
+                    <label class="form-label text-center mb-0">Pinhole</label>
+
+                    <span class="ec-eye-label od">OD</span>
+                    <input type="text" name="VADistanceOD" class="form-control ec-va-input ec-exam-field text-center" placeholder="20/20" value="@Model.Note.VADistanceOD" list="va-options" />
+                    <input type="text" name="VANearOD" class="form-control ec-va-input ec-exam-field text-center" placeholder="J1+" value="@Model.Note.VANearOD" />
+                    <input type="text" name="VAPinholeOD" class="form-control ec-va-input ec-exam-field text-center" placeholder="20/20" value="@Model.Note.VAPinholeOD" />
+
+                    <span class="ec-eye-label os">OS</span>
+                    <input type="text" name="VADistanceOS" class="form-control ec-va-input ec-exam-field text-center" placeholder="20/20" value="@Model.Note.VADistanceOS" list="va-options" />
+                    <input type="text" name="VANearOS" class="form-control ec-va-input ec-exam-field text-center" placeholder="J1+" value="@Model.Note.VANearOS" />
+                    <input type="text" name="VAPinholeOS" class="form-control ec-va-input ec-exam-field text-center" placeholder="20/20" value="@Model.Note.VAPinholeOS" />
+
+                    <span class="ec-eye-label ou">OU</span>
+                    <input type="text" name="VADistanceOU" class="form-control ec-va-input ec-exam-field text-center" placeholder="20/20" value="@Model.Note.VADistanceOU" />
+                    <input type="text" name="VANearOU" class="form-control ec-va-input ec-exam-field text-center" placeholder="J1+" value="@Model.Note.VANearOU" />
+                    <div></div>
+                </div>
+                <datalist id="va-options">
+                    @foreach (var va in new[]{"20/20","20/25","20/30","20/40","20/50","20/60","20/80","20/100","20/200","20/400","CF","HM","LP","NLP","Not tested"})
+                    { <option value="@va" /> }
+                </datalist>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+                    <div>
+                        <label class="form-label">Correction</label>
+                        <select name="VACorrection" class="form-select ec-exam-field form-select-sm">
+                            <option>Uncorrected</option>
+                            <option>Current Glasses</option>
+                            <option>Contact Lenses</option>
+                            <option>Pinhole</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Method</label>
+                        <select name="VAMethod" class="form-select ec-exam-field form-select-sm">
+                            <option>Snellen</option>
+                            <option>ETDRS</option>
+                            <option>LogMAR</option>
+                            <option>Teller Acuity</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IOP -->
+            <div id="section-iop" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-gauge"></i>Intraocular Pressure</div>
+                <div style="display:grid;grid-template-columns:100px 120px 120px 200px;gap:12px;align-items:end">
+                    <div></div>
+                    <div>
+                        <label class="form-label">OD (mmHg)</label>
+                        <input type="number" name="IOPRightEye" step="0.5" min="0" max="60" class="form-control ec-iop-input ec-exam-field" placeholder="14" value="@Model.Note.IOPRightEye" style="text-align:center" />
+                    </div>
+                    <div>
+                        <label class="form-label">OS (mmHg)</label>
+                        <input type="number" name="IOPLeftEye" step="0.5" min="0" max="60" class="form-control ec-iop-input ec-exam-field" placeholder="14" value="@Model.Note.IOPLeftEye" style="text-align:center" />
+                    </div>
+                    <div>
+                        <label class="form-label">Method</label>
+                        <select name="IOPMethod" class="form-select form-select-sm ec-exam-field">
+                            <option>Goldmann</option>
+                            <option>Tono-Pen</option>
+                            <option>iCare</option>
+                            <option>Non-Contact</option>
+                            <option>Pneumotonometry</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slit Lamp -->
+            <div id="section-slitlamp" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-microscope"></i>Slit Lamp Examination</div>
+                <div style="display:grid;grid-template-columns:180px 1fr 1fr;gap:8px;align-items:center">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ec-text-muted)">Structure</div>
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ec-primary);text-align:center">OD (Right)</div>
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ec-accent-dark);text-align:center">OS (Left)</div>
+
+                    @{
+                        var slFields = new[]
+                        {
+                            ("Lids & Lashes","LidsLashesOD","LidsLashesOS"),
+                            ("Conj / Sclera","ConjunctivaScleraOD","ConjunctivaScleraOS"),
+                            ("Cornea","CorneaOD","CorneaOS"),
+                            ("Ant. Chamber","AnteriorChamberOD","AnteriorChamberOS"),
+                            ("Iris","IrisOD","IrisOS"),
+                            ("Lens","LensOD","LensOS"),
+                        };
+                        foreach (var (label, odField, osField) in slFields)
+                        {
+                            <div style="font-size:12px;font-weight:600;color:var(--ec-text)">@label</div>
+                            <input type="text" name="@odField" class="form-control form-control-sm ec-exam-field" placeholder="Normal" value="@(typeof(EyeCareEHR.Core.Entities.ClinicalNote).GetProperty(odField)?.GetValue(Model.Note)?.ToString())" />
+                            <input type="text" name="@osField" class="form-control form-control-sm ec-exam-field" placeholder="Normal" value="@(typeof(EyeCareEHR.Core.Entities.ClinicalNote).GetProperty(osField)?.GetValue(Model.Note)?.ToString())" />
+                        }
+                    }
+                </div>
+                <div style="margin-top:12px">
+                    <button type="button" class="macro-btn" onclick="fillNormalAnterior()">→ Fill Normal Anterior</button>
+                </div>
+            </div>
+
+            <!-- Dilated Exam -->
+            <div id="section-dilated" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-aperture"></i>Dilated Examination</div>
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="IsDilated" id="IsDilated" class="form-check-input ec-exam-field" @(Model.Note.IsDilated ? "checked" : "") />
+                        <label class="form-check-label" for="IsDilated" style="font-weight:600">Pupil Dilation Performed</label>
+                    </div>
+                    <input type="text" name="DilatingAgents" class="form-control form-control-sm ec-exam-field" placeholder="Tropicamide 1%, Phenylephrine 2.5%" style="width:300px" value="@Model.Note.DilatingAgents" />
+                </div>
+                <div id="dilated-fields" style="display:grid;grid-template-columns:180px 1fr 1fr;gap:8px;align-items:center">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ec-text-muted)">Structure</div>
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ec-primary);text-align:center">OD</div>
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ec-accent-dark);text-align:center">OS</div>
+                    @{
+                        var fundusFields = new[]
+                        {
+                            ("Disc","DiscOD","DiscOS"),
+                            ("C/D Ratio","CDRatioOD","CDRatioOS"),
+                            ("Macula","MaculaOD","MaculaOS"),
+                            ("Vessels","VesselsOD","VesselsOS"),
+                            ("Fundus","FundusOD","FundusOS"),
+                            ("Periphery","PeripheryOD","PeripheryOS"),
+                        };
+                        foreach (var (label, odField, osField) in fundusFields)
+                        {
+                            <div style="font-size:12px;font-weight:600">@label</div>
+                            <input type="text" name="@odField" class="form-control form-control-sm ec-exam-field" placeholder="Normal" value="@(typeof(EyeCareEHR.Core.Entities.ClinicalNote).GetProperty(odField)?.GetValue(Model.Note)?.ToString())" />
+                            <input type="text" name="@osField" class="form-control form-control-sm ec-exam-field" placeholder="Normal" value="@(typeof(EyeCareEHR.Core.Entities.ClinicalNote).GetProperty(osField)?.GetValue(Model.Note)?.ToString())" />
+                        }
+                    }
+                </div>
+                <div style="margin-top:12px">
+                    <button type="button" class="macro-btn" onclick="fillNormalPosterior()">→ Fill Normal Posterior</button>
+                </div>
+            </div>
+
+            <!-- Assessment & Plan -->
+            <div id="section-assessment" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-clipboard-list"></i>Assessment & Plan</div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Diagnoses (ICD-10)</label>
+                        <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+                            <input type="text" id="icd-search" class="form-control form-control-sm" placeholder="Search ICD-10 code or condition…" style="flex:1" />
+                            <span style="font-size:12px;color:var(--ec-text-muted)">AI suggestions enabled</span>
+                        </div>
+                        <div id="icd-results" style="display:none;background:var(--ec-bg-card);border:1px solid var(--ec-border);border-radius:var(--ec-radius);max-height:200px;overflow-y:auto;z-index:100;position:relative"></div>
+                        <div id="diagnosis-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Assessment</label>
+                        <textarea name="Assessment" class="form-control ec-exam-field" rows="4" placeholder="Clinical assessment…">@Model.Note.Assessment</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Plan</label>
+                        <textarea name="Plan" class="form-control ec-exam-field" rows="4" placeholder="Treatment plan and follow-up…">@Model.Note.Plan</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Billing -->
+            <div id="section-billing" class="section-card">
+                <div class="ec-form-section-title"><i class="ti ti-receipt"></i>Procedure Codes (CPT)</div>
+                <div style="display:flex;gap:8px;margin-bottom:8px">
+                    <input type="text" id="cpt-search" class="form-control form-control-sm" placeholder="Search CPT code or procedure…" style="flex:1" />
+                </div>
+                <div id="cpt-results" style="display:none;background:var(--ec-bg-card);border:1px solid var(--ec-border);border-radius:var(--ec-radius);max-height:180px;overflow-y:auto"></div>
+                <div id="procedure-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"></div>
+
+                <!-- AI Note Preview -->
+                <div id="ai-note-section" style="display:none;margin-top:20px">
+                    <div class="ec-form-section-title" style="color:var(--ec-accent-dark)"><i class="ti ti-robot"></i>AI Generated Note</div>
+                    <div style="background:var(--ec-accent-xlight);border:1px solid #fcd9b3;border-radius:var(--ec-radius);padding:12px;margin-bottom:8px;font-size:12px;color:var(--ec-warning)">
+                        <i class="ti ti-info-circle"></i> Review and edit before accepting. AI suggestions must be verified by the provider.
+                    </div>
+                    <textarea id="ai-generated-note" name="AIGeneratedNote" class="form-control" rows="8" style="font-size:12px"></textarea>
+                    <div style="display:flex;gap:8px;margin-top:8px">
+                        <button type="button" class="btn btn-ec-primary btn-sm" onclick="acceptAINote()">Accept & Insert</button>
+                        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('ai-note-section').style.display='none'">Discard</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Sticky Action Bar -->
+    <div style="position:sticky;bottom:0;background:var(--ec-bg-card);border-top:1px solid var(--ec-border);padding:12px 24px;display:flex;align-items:center;gap:12px;z-index:100">
+        <span id="ec-autosave-indicator" class="ec-autosave"><i class="ti ti-check"></i><span>Auto-saved</span></span>
+        <div style="margin-left:auto;display:flex;gap:8px">
+            <a href="/Patient/Details/@Model.Patient.Id" class="btn btn-ec-outline">Cancel</a>
+            <button type="submit" name="Sign" value="false" class="btn btn-ec-primary">
+                <i class="ti ti-device-floppy me-1"></i>Save Draft
+            </button>
+            <button type="submit" name="Sign" value="true" class="btn btn-ec-accent" onclick="return confirm('Sign and lock this note? This cannot be undone.')">
+                <i class="ti ti-pencil-check me-1"></i>Sign Note
+            </button>
+        </div>
+    </div>
+</form>
+</div>
+
+@section Scripts {
+<script>
+EC.Exam.init();
+
+function scrollTo(section) {
+    document.getElementById(`section-${section}`)?.scrollIntoView({ behavior:'smooth', block:'start' });
+    document.querySelectorAll('.ec-exam-nav-item').forEach(i=>i.classList.remove('active'));
+    document.querySelector(`[data-section="${section}"]`)?.classList.add('active');
+}
+
+function fillNormalAnterior() {
+    const normals = {
+        LidsLashesOD:'Lids and lashes normal, no lesions', LidsLashesOS:'Lids and lashes normal, no lesions',
+        ConjunctivaScleraOD:'White and quiet', ConjunctivaScleraOS:'White and quiet',
+        CorneaOD:'Clear, no staining', CorneaOS:'Clear, no staining',
+        AnteriorChamberOD:'Deep and quiet, no cell or flare', AnteriorChamberOS:'Deep and quiet, no cell or flare',
+        IrisOD:'Flat and round, no NVI', IrisOS:'Flat and round, no NVI',
+        LensOD:'Clear', LensOS:'Clear'
+    };
+    Object.entries(normals).forEach(([k,v]) => {
+        const f = document.querySelector(`[name="${k}"]`);
+        if (f && !f.value) f.value = v;
+    });
+    EC.Toast.show('Normal anterior filled','success');
+}
+
+function fillNormalPosterior() {
+    const normals = {
+        DiscOD:'Sharp, pink margins', DiscOS:'Sharp, pink margins',
+        CDRatioOD:'0.3', CDRatioOS:'0.3',
+        MaculaOD:'Flat and dry, no drusen', MaculaOS:'Flat and dry, no drusen',
+        VesselsOD:'Normal caliber, AV ratio 2/3', VesselsOS:'Normal caliber, AV ratio 2/3',
+        FundusOD:'No hemorrhage, exudate, or traction', FundusOS:'No hemorrhage, exudate, or traction',
+        PeripheryOD:'Intact, no breaks or detachment', PeripheryOS:'Intact, no breaks or detachment'
+    };
+    Object.entries(normals).forEach(([k,v]) => {
+        const f = document.querySelector(`[name="${k}"]`);
+        if (f && !f.value) f.value = v;
+    });
+    EC.Toast.show('Normal posterior filled','success');
+}
+
+function acceptAINote() {
+    const ai = document.getElementById('ai-generated-note').value;
+    const assessment = document.querySelector('[name="Assessment"]');
+    if (assessment && ai) { assessment.value = ai; EC.Toast.show('AI note accepted','success'); }
+}
+
+// Macro buttons
+document.querySelectorAll('.macro-btn[data-macro]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.target);
+        if (target) { target.value += (target.value?' ':'') + btn.dataset.macro; }
+    });
+});
+</script>
+}

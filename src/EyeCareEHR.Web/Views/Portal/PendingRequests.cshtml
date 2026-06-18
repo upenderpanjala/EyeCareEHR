@@ -1,0 +1,51 @@
+@model List<EyeCareEHR.Core.Entities.PatientSelfScheduleRequest>
+@{
+    ViewData["Title"] = "Patient Portal";
+    ViewData["HeaderActions"] = "<a href='/Portal/Messages' class='btn btn-ec-outline btn-sm'><i class='ti ti-message-circle me-1'></i>Messages</a><a href='/Dashboard' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back</a>";
+}
+
+<div class="ec-kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="ec-kpi kpi-accent"><div class="ec-kpi-value">@Model.Count</div><div class="ec-kpi-label">Pending Requests</div></div>
+  <div class="ec-kpi kpi-success"><div class="ec-kpi-value">0</div><div class="ec-kpi-label">Approved Today</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-value">0</div><div class="ec-kpi-label">Unread Messages</div></div>
+  <div class="ec-kpi"><div class="ec-kpi-value">0</div><div class="ec-kpi-label">Active Portal Users</div></div>
+</div>
+
+<div class="ec-card mb-3">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-calendar-clock"></i>Self-Schedule Requests</h2>
+    <span style="background:rgba(255,255,255,.15);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700">@Model.Count Pending</span>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Patient</th><th>Appointment Type</th><th>Preferred Date</th><th>Reason</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var r in Model)
+      {
+        <tr>
+          <td>
+            <a href="/PatientDashboard/Index/@r.PatientId" style="color:#004B8E;font-weight:700">@r.Patient?.FullName</a>
+            <div style="font-size:11px;color:#6b7280">@r.Patient?.MRN</div>
+          </td>
+          <td>@r.AppointmentType</td>
+          <td>@r.PreferredDate?.ToString("MM/dd/yyyy")</td>
+          <td style="font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis">@r.Reason</td>
+          <td style="font-size:11px">@r.CreatedAt.ToString("MM/dd/yyyy")</td>
+          <td><span class="ec-badge ec-badge-accent">@r.Status</span></td>
+          <td class="actions">
+            <a href="/Appointment/Create?patientId=@r.PatientId" class="btn-save">Book Appt</a>
+            <a href="/Portal/Messages?patientId=@r.PatientId" class="btn-view">Message</a>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any())
+      {
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:#6b7280">
+          <i class="ti ti-circle-check" style="font-size:48px;color:#16a34a;opacity:.5;display:block;margin-bottom:10px"></i>
+          All caught up — no pending patient requests.
+        </td></tr>
+      }
+      </tbody>
+    </table>
+  </div>
+</div>

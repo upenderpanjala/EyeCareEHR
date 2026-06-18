@@ -1,0 +1,160 @@
+@{
+    ViewData["Title"] = "Integration & FHIR";
+    ViewData["HeaderActions"] = "<button onclick=\"document.getElementById('addEpModal').style.display='flex'\" class='btn btn-ec-primary btn-sm'><i class='ti ti-plus me-1'></i>Add Endpoint</button><a href='/Admin' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Admin</a>";
+    var endpoints = ViewBag.Endpoints as List<EyeCareEHR.Core.Entities.IntegrationEndpoint> ?? new();
+    var recentHL7  = ViewBag.RecentHL7  as List<EyeCareEHR.Core.Entities.HL7Message> ?? new();
+    var equipment  = ViewBag.Equipment  as List<EyeCareEHR.Core.Entities.DiagnosticEquipment> ?? new();
+}
+
+<div class="ec-kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+  <div class="ec-kpi">            <div class="ec-kpi-value">@endpoints.Count</div><div class="ec-kpi-label">Endpoints</div></div>
+  <div class="ec-kpi kpi-success"><div class="ec-kpi-value">@endpoints.Count(e=>e.IsActive)</div><div class="ec-kpi-label">Active</div></div>
+  <div class="ec-kpi">            <div class="ec-kpi-value">@equipment.Count</div><div class="ec-kpi-label">Equipment</div></div>
+  <div class="ec-kpi kpi-info">   <div class="ec-kpi-value">@recentHL7.Count</div><div class="ec-kpi-label">HL7 Messages</div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ec-card mb-3">
+      <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-plug"></i>Integration Endpoints</h2>
+        <button onclick="document.getElementById('addEpModal').style.display='flex'" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff"><i class="ti ti-plus me-1"></i>Add</button>
+      </div>
+      <div class="ec-card-body p-0">
+        <table class="ec-table">
+          <thead><tr><th>Name</th><th>Type</th><th>Direction</th><th>Status</th><th>Last OK</th></tr></thead>
+          <tbody>
+          @foreach(var e in endpoints){<tr>
+            <td><strong>@e.Name</strong><div style="font-size:10px;color:#6b7280">@e.EndpointUrl</div></td>
+            <td style="font-size:11px">@e.IntegrationType</td><td style="font-size:11px">@e.Direction</td>
+            <td><span class="ec-badge @(e.IsActive?"ec-badge-success":"ec-badge-muted")">@(e.IsActive?"Active":"Inactive")</span></td>
+            <td style="font-size:11px">@e.LastSuccessAt?.ToString("MM/dd HH:mm")</td>
+          </tr>}
+          @if(!endpoints.Any()){<tr><td colspan="5" style="text-align:center;padding:30px;color:#6b7280;font-size:12px">No endpoints configured yet.<br><button onclick="document.getElementById('addEpModal').style.display='flex'" class="btn btn-ec-primary btn-sm mt-2"><i class="ti ti-plus me-1"></i>Add First Endpoint</button></td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ec-card">
+      <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-message-bolt"></i>Recent HL7 Messages</h2>
+        <form method="post" asp-action="SendTestHL7" asp-controller="Admin" style="margin:0">
+          @Html.AntiForgeryToken()
+          <button type="submit" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff">
+            <i class="ti ti-send me-1"></i>Send Test ADT
+          </button>
+        </form>
+      </div>
+      <div class="ec-card-body p-0">
+        <table class="ec-table">
+          <thead><tr><th>Type</th><th>Direction</th><th>MRN</th><th>Time</th><th>Status</th></tr></thead>
+          <tbody>
+          @foreach(var m in recentHL7){<tr style="cursor:pointer" onclick="viewHL7('@m.Id','@m.MessageType','@m.EventCode')">
+            <td><strong>@m.MessageType^@m.EventCode</strong></td><td style="font-size:11px">@m.Direction</td>
+            <td style="font-family:monospace;font-size:11px">@m.PatientMRN</td>
+            <td style="font-size:11px">@m.ReceivedAt.ToString("MM/dd HH:mm")</td>
+            <td><span class="ec-badge @(m.Status=="Sent"||m.Status=="Received"||m.Status=="Processed"?"ec-badge-success":"ec-badge-muted")">@m.Status</span></td>
+          </tr>}
+          @if(!recentHL7.Any()){<tr><td colspan="5" style="text-align:center;padding:30px;color:#6b7280;font-size:12px">No HL7 messages yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ec-card mb-3">
+      <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-device-desktop-analytics"></i>Diagnostic Equipment</h2>
+        <a href="/Diagnostics/Equipment" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff">Manage All</a>
+      </div>
+      <div class="ec-card-body p-0">
+        <table class="ec-table">
+          <thead><tr><th>Equipment</th><th>Type</th><th>Protocol</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          @foreach(var eq in equipment){<tr>
+            <td><strong>@eq.Name</strong><div style="font-size:10px;color:#6b7280">@eq.Manufacturer @eq.Model</div></td>
+            <td style="font-size:11px">@eq.EquipmentType</td>
+            <td><span class="ec-badge ec-badge-muted" style="font-size:10px">@eq.IntegrationProtocol</span></td>
+            <td><span class="ec-badge @(eq.IsConnected?"ec-badge-success":"ec-badge-muted")">@(eq.IsConnected?"Online":"Offline")</span></td>
+            <td><button class="btn-view" onclick="pingEq('@eq.Id')">Ping</button></td>
+          </tr>}
+          @if(!equipment.Any()){<tr><td colspan="5" style="text-align:center;padding:30px;color:#6b7280;font-size:12px">No equipment.<br><a href="/Diagnostics/Equipment" class="btn btn-ec-primary btn-sm mt-2">Add Equipment</a></td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ec-card">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-code"></i>FHIR R4 API</h2></div>
+      <div class="ec-card-body" style="font-size:12px">
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:8px 12px;margin-bottom:10px">
+          <strong>Base URL:</strong> <code style="color:#1e40af">https://yourdomain.com/fhir/r4</code>
+        </div>
+        @foreach(var res in new[]{("Patient","GET /Patient/{id}"),("Condition","GET /Condition?patient={id}"),("MedicationRequest","GET /MedicationRequest?patient={id}"),("Observation","GET /Observation?patient={id}"),("DiagnosticReport","GET /DiagnosticReport?patient={id}")})
+        {
+          <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f3f4f6;font-size:11px;align-items:center">
+            <span class="ec-badge ec-badge-primary" style="font-size:9px">@res.Item1</span>
+            <code style="color:#1e40af">@res.Item2</code>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Endpoint Modal -->
+<div id="addEpModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:500px">
+    <div class="ec-modal-header">Add Integration Endpoint<button class="close" onclick="document.getElementById('addEpModal').style.display='none'">×</button></div>
+    <form asp-action="CreateIntegrationEndpoint" asp-controller="Admin" method="post">
+      @Html.AntiForgeryToken()
+      <div class="ec-modal-body">
+        <div class="row g-3">
+          <div class="col-12"><label class="fw">Name *</label><input type="text" name="Name" class="form-control form-control-sm" placeholder="e.g. Zeiss OCT DICOM" required></div>
+          <div class="col-6"><label class="fw">Integration Type</label>
+            <select name="IntegrationType" class="form-select form-select-sm">
+              <option>DICOM</option><option>HL7 v2</option><option>FHIR R4</option><option>REST</option><option>Proprietary</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="fw">Direction</label>
+            <select name="Direction" class="form-select form-select-sm">
+              <option>Inbound</option><option>Outbound</option><option>Bidirectional</option>
+            </select>
+          </div>
+          <div class="col-12"><label class="fw">Endpoint URL / AE Title *</label><input type="text" name="EndpointUrl" class="form-control form-control-sm" placeholder="https:// or DICOM AE title" required></div>
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('addEpModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-device-floppy me-1"></i>Save Endpoint</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+
+<!-- HL7 Raw Message Viewer -->
+<div id="hl7ViewModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:640px">
+    <div class="ec-modal-header"><span id="hl7Title">HL7 Message</span><button class="close" onclick="document.getElementById('hl7ViewModal').style.display='none'">×</button></div>
+    <div class="ec-modal-body">
+      <pre id="hl7Raw" style="background:#1e293b;color:#e2e8f0;padding:14px;border-radius:6px;font-size:11px;white-space:pre-wrap;max-height:400px;overflow:auto"></pre>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const HL7_RAW = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(recentHL7.ToDictionary(m=>m.Id.ToString(), m=>m.RawMessage)));
+function viewHL7(id,type,evt){document.getElementById("hl7Title").textContent=type+"^"+evt+" — Raw HL7 v2.x";document.getElementById("hl7Raw").textContent=HL7_RAW[id]||"(no raw message)";document.getElementById("hl7ViewModal").style.display="flex";}
+
+<script>
+async function pingEq(id){
+  const r=await fetch('/Diagnostics/PingEquipment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({equipmentId:id})});
+  const d=await r.json();alert(d.online?'✅ Equipment is online.':'❌ Equipment offline.');
+}
+</script>
+}

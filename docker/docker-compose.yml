@@ -1,0 +1,47 @@
+version: '3.9'
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports: ["5000:8080"]
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=EyeCareEHR;User Id=sa;Password=${SQL_PASSWORD:-EyeCare@2024!};TrustServerCertificate=True
+      - ConnectionStrings__Redis=redis:6379
+      - Jwt__SecretKey=${JWT_SECRET:-CHANGE-THIS-SECRET-KEY-MIN-32-CHARS-FOR-DEV!!}
+    depends_on:
+      sqlserver: {condition: service_healthy}
+      redis:     {condition: service_healthy}
+    networks: [eyecare]
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${SQL_PASSWORD:-EyeCare@2024!}
+    ports: ["1433:1433"]
+    volumes: [sqldata:/var/opt/mssql]
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${SQL_PASSWORD:-EyeCare@2024!}" -Q "SELECT 1" -C -b -o /dev/null
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [eyecare]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 10s
+      retries: 5
+    networks: [eyecare]
+
+volumes:
+  sqldata:
+networks:
+  eyecare:
+    driver: bridge

@@ -1,0 +1,47 @@
+@model EyeCareEHR.Core.Entities.SurgicalCase
+@{ ViewData["Title"] = "Surgery Case Detail"; 
+    ViewData["HeaderActions"] = "<a href=\'/Surgery\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back</a><a href=\'/Surgery/Edit/@Model.Id\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-edit me-1\'></i>Edit Case</a>";
+}
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-scalpel"></i>Case: @Model.ProcedureName</h2>
+      <span class="ec-badge @(Model.Status=="Completed"?"ec-badge-success":Model.Status=="InProgress"?"ec-badge-accent":"ec-badge-muted")">@Model.Status</span>
+      <a href="/Surgery/Edit/@Model.Id" class="btn btn-ec-outline btn-sm ms-2"><i class="ti ti-edit me-1"></i>Edit</a>
+    </div><div class="ec-card-body" style="font-size:13px">
+      <div class="row g-2">
+        <div class="col-6"><strong>Patient:</strong> @Model.Patient?.FullName</div>
+        <div class="col-6"><strong>Date:</strong> @Model.ScheduledDate.ToString("MM/dd/yyyy HH:mm")</div>
+        <div class="col-6"><strong>Eye:</strong> @Model.LateralityEye</div>
+        <div class="col-6"><strong>OR:</strong> @Model.OperatingRoom?.Name</div>
+        <div class="col-6"><strong>Anesthesia:</strong> @Model.AnesthesiaType</div>
+        <div class="col-6"><strong>Consent:</strong> @(Model.ConsentSigned?"✅ Signed":"⚠️ Pending")</div>
+      </div>
+    </div></div>
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title">Intra-Op Notes</h2></div><div class="ec-card-body">
+      <textarea class="form-control form-control-sm" rows="4">@Model.IntraOpNotes</textarea>
+      <div class="row g-2 mt-2">
+        <div class="col-md-4"><label class="form-label" style="font-size:12px">Implant Details</label><input type="text" class="form-control form-control-sm" value="@Model.ImplantDetails"></div>
+        <div class="col-md-3"><label class="form-label" style="font-size:12px">Power (D)</label><input type="number" class="form-control form-control-sm" value="@Model.ImplantPower" step="0.25"></div>
+        <div class="col-md-3"><label class="form-label" style="font-size:12px">Lot #</label><input type="text" class="form-control form-control-sm" value="@Model.ImplantLotNumber"></div>
+      </div>
+      <div class="mt-2 d-flex gap-2">
+        @foreach(var s in new[]{"InProgress","Completed","Discharged"}){<button class="btn btn-ec-outline btn-sm" onclick="updateStatus('@Model.Id','@s')">→ @s</button>}
+      </div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="ec-card mb-3"><div class="ec-card-header"><h2 class="ec-card-title">Pre-Op Checklist</h2></div><div class="ec-card-body" style="font-size:12px">
+      <div class="form-check mb-1"><input type="checkbox" class="form-check-input" @(Model.ConsentSigned?"checked":"")><label class="form-check-label">Consent Signed</label></div>
+      <div class="form-check mb-1"><input type="checkbox" class="form-check-input" @(Model.PreOpClearanceObtained?"checked":"")><label class="form-check-label">Pre-Op Clearance</label></div>
+      <div class="form-check mb-1"><input type="checkbox" class="form-check-input"><label class="form-check-label">NPO Confirmed</label></div>
+      <div class="form-check mb-1"><input type="checkbox" class="form-check-input"><label class="form-check-label">Implant Verified</label></div>
+    </div></div>
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title">Surgeon Preference Card</h2></div><div class="ec-card-body">
+      @if(Model.PreferenceCard!=null){<pre style="font-size:11px;white-space:pre-wrap">@Model.PreferenceCard.SpecialInstructions</pre>}
+      else{<p class="text-muted" style="font-size:12px">No preference card loaded.</p>}
+    </div></div>
+  </div>
+</div>
+<script>
+async function updateStatus(id,s){await fetch('/Surgery/UpdateStatus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status:s})});location.reload();}
+</script>

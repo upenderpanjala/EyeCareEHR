@@ -1,0 +1,65 @@
+@model EyeCareEHR.Core.Entities.Appointment
+@{ ViewData["Title"] = "Schedule Appointment"; 
+    ViewData["HeaderActions"] = "<a href=\'/Appointment/Calendar\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back to Calendar</a>";
+}
+<div class="ec-card" style="max-width:800px">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-calendar-plus"></i>Schedule Appointment</h2></div>
+  <div class="ec-card-body">
+    <form asp-action="Create" method="post">
+      @Html.AntiForgeryToken()
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label fw-bold">Patient *</label>
+          <div class="input-group input-group-sm">
+            <input type="hidden" asp-for="PatientId" id="patientIdField">
+            <input type="text" class="form-control" id="patientSearchField" placeholder="Search patient name or MRN..." value="@ViewBag.Patient?.FullName" oninput="searchPatient(this.value)" autocomplete="off">
+          </div>
+          <div id="patientDropdown" style="position:absolute;z-index:999;background:#fff;border:1px solid #dee2e6;border-radius:4px;max-height:200px;overflow-y:auto;display:none;min-width:300px"></div>
+        </div>
+        <div class="col-md-6"><label class="form-label fw-bold">Provider *</label>
+          <select asp-for="ProviderId" class="form-select form-select-sm" required>
+            <option value="">Select provider...</option>
+            @foreach(var p in ViewBag.Providers as List<EyeCareEHR.Core.Entities.ApplicationUser>??new()){<option value="@p.Id">@p.FullName (@p.Role)</option>}
+          </select></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Location *</label>
+          <select asp-for="LocationId" class="form-select form-select-sm" required>
+            @foreach(var l in ViewBag.Locations as List<EyeCareEHR.Core.Entities.PracticeLocation>??new()){<option value="@l.Id">@l.Name</option>}
+          </select></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Date *</label><input asp-for="ScheduledStart" type="datetime-local" class="form-control form-control-sm" required></div>
+        <div class="col-md-4"><label class="form-label fw-bold">End Time *</label><input asp-for="ScheduledEnd" type="datetime-local" class="form-control form-control-sm" required></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Appointment Type *</label>
+          <select asp-for="AppointmentType" class="form-select form-select-sm">
+            <option>Comprehensive Eye Exam</option><option>Follow-Up</option><option>Retina Injection</option><option>Post-Op</option><option>Glaucoma Check</option><option>Pediatric Exam</option><option>Contact Lens Fitting</option><option>Emergency</option>
+          </select></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Visit Type</label><select asp-for="VisitType" class="form-select form-select-sm"><option>New Patient</option><option>Established</option><option>Urgent</option></select></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Room</label><input asp-for="RoomNumber" class="form-control form-control-sm" placeholder="Room number"></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Chief Complaint</label><textarea asp-for="ChiefComplaint" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Notes</label><textarea asp-for="Notes" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="col-12 d-flex gap-2 flex-wrap">
+          <div class="form-check"><input asp-for="IsRetinaInjection" type="checkbox" class="form-check-input"><label class="form-check-label">Retina Injection</label></div>
+          <div class="form-check"><input asp-for="IsPediatricVisit" type="checkbox" class="form-check-input"><label class="form-check-label">Pediatric Visit</label></div>
+          <div class="form-check"><input asp-for="IsTelemedicine" type="checkbox" class="form-check-input"><label class="form-check-label">Telemedicine</label></div>
+          <div class="form-check"><input asp-for="IsSurgeryConsult" type="checkbox" class="form-check-input"><label class="form-check-label">Surgery Consult</label></div>
+        </div>
+        <div class="col-12 d-flex gap-2">
+          <button type="submit" class="btn btn-ec-primary"><i class="ti ti-calendar-check me-2"></i>Schedule Appointment</button>
+          <a href="/Appointment/Calendar" class="btn btn-ec-outline">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+async function searchPatient(q){
+  const dd=document.getElementById('patientDropdown');
+  if(q.length<2){dd.style.display='none';return;}
+  const r=await fetch('/Patient/Search?q='+encodeURIComponent(q));
+  const data=await r.json();
+  dd.innerHTML=data.map(p=>`<div style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0" onmousedown="selectPt('${p.id}','${p.fullName} (${p.mRN})')">${p.fullName} <span style="color:#6b7280">${p.mRN} · DOB: ${p.dOB}</span></div>`).join('');
+  dd.style.display=data.length?'block':'none';
+}
+function selectPt(id,name){
+  document.getElementById('patientIdField').value=id;
+  document.getElementById('patientSearchField').value=name;
+  document.getElementById('patientDropdown').style.display='none';
+}
+</script>

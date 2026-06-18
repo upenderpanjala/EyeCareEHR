@@ -1,0 +1,41 @@
+@model EyeCareEHR.Core.Entities.Patient
+@{ ViewData["Title"] = "Register New Patient"; 
+    ViewData["HeaderActions"] = "<a href=\'/Patient\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back to Patients</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-user-plus"></i>Register New Patient</h2></div>
+  <div class="ec-card-body">
+    <form asp-action="Create" method="post">
+      @Html.AntiForgeryToken()
+      <div class="row g-3">
+        <div class="col-md-3"><label class="form-label fw-bold">First Name *</label><input asp-for="FirstName" class="form-control form-control-sm" required></div>
+        <div class="col-md-3"><label class="form-label fw-bold">Last Name *</label><input asp-for="LastName" class="form-control form-control-sm" required></div>
+        <div class="col-md-3"><label class="form-label fw-bold">Middle Name</label><input asp-for="MiddleName" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="form-label fw-bold">Date of Birth *</label><input asp-for="DateOfBirth" type="date" class="form-control form-control-sm" required></div>
+        <div class="col-md-2"><label class="form-label fw-bold">Gender *</label><select asp-for="Gender" class="form-select form-select-sm"><option>Male</option><option>Female</option><option>Non-binary</option><option>Other</option></select></div>
+        <div class="col-md-3"><label class="form-label fw-bold">Phone</label><input asp-for="Phone" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="form-label fw-bold">Mobile Phone</label><input asp-for="MobilePhone" class="form-control form-control-sm"></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Email</label><input asp-for="Email" type="email" class="form-control form-control-sm"></div>
+        <div class="col-md-5"><label class="form-label fw-bold">Address</label><input asp-for="Address1" class="form-control form-control-sm" placeholder="Street address"></div>
+        <div class="col-md-3"><label class="form-label fw-bold">City</label><input asp-for="City" class="form-control form-control-sm"></div>
+        <div class="col-md-2"><label class="form-label fw-bold">State</label><input asp-for="State" class="form-control form-control-sm" maxlength="2"></div>
+        <div class="col-md-2"><label class="form-label fw-bold">ZIP</label><input asp-for="ZipCode" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="form-label fw-bold">Preferred Language</label><select asp-for="PreferredLanguage" class="form-select form-select-sm"><option>English</option><option>Spanish</option><option>French</option><option>Mandarin</option><option>Other</option></select></div>
+        <div class="col-12"><hr><h6 class="fw-bold text-primary">Ophthalmic Flags</h6></div>
+        <div class="col-md-2"><div class="form-check"><input asp-for="IsDiabeticPatient" class="form-check-input" type="checkbox"><label class="form-check-label">Diabetic</label></div></div>
+        <div class="col-md-2"><div class="form-check"><input asp-for="IsGlaucomaPatient" class="form-check-input" type="checkbox"><label class="form-check-label">Glaucoma</label></div></div>
+        <div class="col-md-3"><div class="form-check"><input asp-for="IsMacularDegenerationPatient" class="form-check-input" type="checkbox"><label class="form-check-label">Macular Degeneration</label></div></div>
+        <div class="col-md-2"><div class="form-check"><input asp-for="IsPediatricPatient" class="form-check-input" type="checkbox"><label class="form-check-label">Pediatric</label></div></div>
+        <div class="col-md-2"><div class="form-check"><input asp-for="IsRetinaPatient" class="form-check-input" type="checkbox"><label class="form-check-label">Retina</label></div></div>
+        <div class="col-12"><hr><h6 class="fw-bold text-primary">HIPAA Consent</h6></div>
+        <div class="col-md-3"><div class="form-check"><input asp-for="HipaaConsentSigned" class="form-check-input" type="checkbox"><label class="form-check-label">HIPAA Consent Signed</label></div></div>
+        <div class="col-md-3"><div class="form-check"><input asp-for="TextMessageConsent" class="form-check-input" type="checkbox"><label class="form-check-label">Text Message Consent</label></div></div>
+        <div class="col-md-3"><div class="form-check"><input asp-for="EmailReminderConsent" class="form-check-input" type="checkbox"><label class="form-check-label">Email Reminder Consent</label></div></div>
+        <div class="col-12 d-flex gap-2 mt-2">
+          <button type="submit" class="btn btn-ec-primary"><i class="ti ti-user-plus me-2"></i>Register Patient</button>
+          <a href="/Patient" class="btn btn-ec-outline">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

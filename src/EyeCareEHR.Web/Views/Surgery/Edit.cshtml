@@ -1,0 +1,39 @@
+@model EyeCareEHR.Core.Entities.SurgicalCase
+@{ ViewData["Title"] = "Edit Surgery Case"; 
+    ViewData["HeaderActions"] = "<a href=\'/Surgery\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back</a>";
+}
+<div class="ec-card" style="max-width:800px">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-scalpel"></i>Edit Surgery Case</h2>
+    <a href="/Surgery/CaseDetail/@Model.Id" class="btn btn-ec-outline btn-sm">Cancel</a>
+  </div>
+  <div class="ec-card-body">
+    <form asp-action="Edit" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" asp-for="Id"/>
+      <input type="hidden" asp-for="PatientId"/>
+      <input type="hidden" asp-for="AppointmentId"/>
+      <input type="hidden" asp-for="SurgeonId"/>
+      <input type="hidden" asp-for="OperatingRoomId"/>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="fw">Procedure Name *</label><select asp-for="ProcedureName" class="form-select form-select-sm"><option>Phacoemulsification (Cataract)</option><option>LASIK</option><option>PRK</option><option>Trabeculectomy</option><option>Intravitreal Injection</option><option>Vitrectomy</option><option>Strabismus Repair</option></select></div>
+        <div class="col-md-3"><label class="fw">CPT Code</label><input asp-for="CPTCode" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="fw">ICD-10</label><input asp-for="ICD10Code" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="fw">Eye</label><select asp-for="LateralityEye" class="form-select form-select-sm"><option>OD</option><option>OS</option><option>OU</option></select></div>
+        <div class="col-md-4"><label class="fw">Scheduled Date</label><input asp-for="ScheduledDate" type="datetime-local" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="fw">Anesthesia</label><select asp-for="AnesthesiaType" class="form-select form-select-sm"><option>Topical</option><option>Local</option><option>General</option><option>MAC</option></select></div>
+        <div class="col-12"><label class="fw">Pre-Op Diagnosis</label><textarea asp-for="PreOpDiagnosis" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="col-md-4 d-flex align-items-center gap-2"><div class="form-check mt-4"><input asp-for="ConsentSigned" type="checkbox" class="form-check-input"><label class="form-check-label">Consent Signed</label></div></div>
+        <div class="col-12 d-flex gap-2 mt-2">
+          <button type="submit" class="btn btn-ec-primary"><i class="ti ti-device-floppy me-2"></i>Save Changes</button>
+          <a href="/Surgery/CaseDetail/@Model.Id" class="btn btn-ec-outline">Cancel</a>
+          <form asp-action="DeleteCase" method="post" class="ms-auto" onsubmit="return confirm('Cancel this surgery case?')">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id"/>
+            <button type="submit" class="btn btn-ec-danger btn-sm"><i class="ti ti-x me-1"></i>Cancel Case</button>
+          </form>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

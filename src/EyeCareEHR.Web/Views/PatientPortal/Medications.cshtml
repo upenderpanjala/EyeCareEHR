@@ -1,0 +1,48 @@
+@model List<EyeCareEHR.Core.Entities.Prescription>
+@{
+    Layout = "_PortalLayout";
+    ViewData["Title"] = "Medications";
+    var active = Model.Where(m => m.Status == "Active").ToList();
+    var other  = Model.Except(active).ToList();
+}
+
+<h4 style="color:#004B8E;font-weight:700;margin-bottom:16px">My Medications</h4>
+
+<div class="portal-card">
+    <h6 style="font-weight:700;color:#004B8E">Current Medications</h6>
+    @if (!active.Any())
+    {
+        <div style="text-align:center;color:#6b7280;font-size:13px;padding:16px 0">No active medications on file.</div>
+    }
+    @foreach (var m in active)
+    {
+        <div style="border-bottom:1px solid #f0f0f0;padding:10px 0">
+            <div style="font-weight:600;font-size:13px">@m.DrugName @(string.IsNullOrEmpty(m.Eye) ? "" : $"({m.Eye})")</div>
+            <div style="font-size:12px;color:#6b7280">@m.Directions</div>
+            @if (m.Refills > 0)
+            {
+                <div style="font-size:11px;color:#16a34a">@m.Refills refill(s) remaining</div>
+            }
+        </div>
+    }
+</div>
+
+@if (other.Any())
+{
+    <div class="portal-card">
+        <h6 style="font-weight:700;color:#004B8E">Past Medications</h6>
+        <table class="table table-sm" style="font-size:12px">
+            <thead><tr><th>Medication</th><th>Directions</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var m in other)
+            {
+                <tr>
+                    <td>@m.DrugName</td>
+                    <td>@m.Directions</td>
+                    <td>@m.Status</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

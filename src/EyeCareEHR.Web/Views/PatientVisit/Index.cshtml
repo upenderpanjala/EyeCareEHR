@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "Patient Dashboard — Select Patient";
+    var appts = ViewBag.Appointments as List<EyeCareEHR.Core.Entities.Appointment> ?? new();
+
+    ViewData["HeaderActions"] = "<a href=\'/Dashboard\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back</a>";
+}
+<div class="ec-card">
+    <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-layout-dashboard"></i>Patient Dashboard — Select Patient</h2>
+        <span style="font-size:11px;color:rgba(255,255,255,.7)">Click a patient to open their full dashboard</span>
+        <div class="d-flex gap-2">
+            <a href="/Patient/Create" class="btn btn-ec-outline btn-sm"><i class="ti ti-user-plus me-1"></i>New Patient</a>
+            <a href="/Appointment/Create" class="btn btn-ec-primary btn-sm"><i class="ti ti-calendar-plus me-1"></i>Schedule</a>
+        </div>
+    </div>
+    <div class="ec-card-body border-bottom pb-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-auto" style="font-size:13px;font-weight:600">Find Patient for Visit:</div>
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="ti ti-search"></i></span>
+                    <input type="text" class="form-control" id="visitSearch" placeholder="Name or MRN..." autocomplete="off">
+                </div>
+                <div id="visitSearchResults" style="position:absolute;z-index:999;background:#fff;border:1px solid #dee2e6;border-radius:4px;min-width:320px;max-height:250px;overflow-y:auto;display:none;box-shadow:0 4px 12px rgba(0,0,0,.15)"></div>
+            </div>
+        </div>
+    </div>
+    <div class="ec-card-body p-0">
+        @if(!appts.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="ti ti-calendar-off" style="font-size:48px;opacity:.3"></i>
+                <p class="mt-3">No appointments scheduled for today.</p>
+                <a href="/Appointment/Create" class="btn btn-ec-primary btn-sm">Schedule Appointment</a>
+            </div>
+        }
+        else
+        {
+        <table class="ec-table">
+            <thead><tr><th>Time</th><th>Patient</th><th>MRN</th><th>Age</th><th>Type</th><th>Provider</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach(var a in appts)
+            {
+                <tr>
+                    <td><strong>@a.ScheduledStart.ToString("h:mm tt")</strong></td>
+                    <td><a href="/PatientDashboard/Index/@a.PatientId" class="fw-bold" style="color:#004B8E;text-decoration:none">@a.Patient?.FullName</a></td>
+                    <td style="font-family:monospace;font-size:11px">@a.Patient?.MRN</td>
+                    <td>@a.Patient?.Age</td>
+                    <td><span class="ec-badge @(a.IsRetinaInjection?"ec-badge-primary":a.IsPediatricVisit?"ec-badge-info":"ec-badge-muted")" style="font-size:10px">@a.AppointmentType</span></td>
+                    <td style="font-size:11px">—</td>
+                    <td><span class="ec-badge @(a.Status=="Arrived"?"ec-badge-accent":a.Status=="Completed"?"ec-badge-success":"ec-badge-muted")">@a.Status</span></td>
+                    <td>
+                        <a href="/Exam/SingleScreen?patientId=@a.PatientId&appointmentId=@a.Id" class="btn btn-ec-primary btn-sm">
+                            <i class="ti ti-stethoscope me-1"></i>Start Visit
+                        </a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('visitSearch')?.addEventListener('input', async function(){
+    if(this.value.length < 2){document.getElementById('visitSearchResults').style.display='none';return;}
+    const r = await fetch('/Patient/Search?q='+encodeURIComponent(this.value));
+    const data = await r.json();
+    const box = document.getElementById('visitSearchResults');
+    box.innerHTML = data.map(p=>`
+        <div style="padding:10px 14px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:12px"
+             onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background=''"
+             onclick="startVisit('${p.id}')">
+            <strong>${p.fullName}</strong>
+            <span style="color:#6b7280;margin-left:8px">${p.mRN}</span>
+            <span style="color:#6b7280;margin-left:8px">DOB: ${p.dOB}</span>
+            <span class="ec-badge ec-badge-primary ms-2" style="font-size:9px">Start Visit →</span>
+        </div>`).join('');
+    box.style.display = data.length ? 'block' : 'none';
+});
+function startVisit(patientId){
+    window.location.href = `/Exam/SingleScreen?patientId=${patientId}&appointmentId=${('00000000-0000-0000-0000-000000000000')}`;
+}
+document.addEventListener('click', e=>{if(!e.target.closest('#visitSearch'))document.getElementById('visitSearchResults').style.display='none';});
+</script>
+}

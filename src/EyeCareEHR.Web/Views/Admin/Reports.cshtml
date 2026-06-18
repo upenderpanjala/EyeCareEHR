@@ -1,0 +1,67 @@
+@model List<EyeCareEHR.Core.Entities.PerformanceReport>
+@{
+    ViewData["Title"] = "Analytics & Reports";
+    ViewData["HeaderActions"] = "<a href='/Admin/Reports?export=1' class='btn btn-ec-primary btn-sm'><i class='ti ti-download me-1'></i>Export</a><a href='/Admin' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Admin</a>";
+}
+<div class="row g-3 mb-3">
+  @foreach(var k in new[]{
+    ("Total Patients",      ViewBag.TotalPatients?.ToString()??"—",  "#004B8E","ti-users"),
+    ("Exams This Month",    ViewBag.ExamsMonth?.ToString()??"—",     "#16a34a","ti-stethoscope"),
+    ("Claims This Month",   ViewBag.ClaimsMonth?.ToString()??"—",    "#F68026","ti-receipt-2"),
+    ("Revenue This Month",  "$"+(ViewBag.Revenue??0m).ToString("N0"),"#7c3aed","ti-currency-dollar"),
+  }){
+    <div class="col-md-3">
+      <div class="ec-kpi text-center py-3" style="border-top:3px solid @k.Item3">
+        <i class="ti @k.Item4" style="font-size:24px;color:@k.Item3;margin-bottom:4px;display:block"></i>
+        <div style="font-size:24px;font-weight:800;color:@k.Item3">@k.Item2</div>
+        <div style="font-size:11px;color:#6b7280;margin-top:3px">@k.Item1</div>
+      </div>
+    </div>
+  }
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="ec-card">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-chart-bar"></i>Available Reports</h2></div>
+      <div class="ec-card-body d-flex flex-column gap-2" style="padding:14px">
+        @foreach(var r in new[]{
+          ("/Billing/AgingReport",           "ti-chart-bar",        "A/R Aging Report",              "Accounts receivable by age bucket"),
+          ("/Billing/Denials",               "ti-x",                "Denied Claims Report",          "All denied claims with denial reasons"),
+          ("/Admin/AuditLog",                "ti-shield-check",     "HIPAA Audit Trail",             "Complete PHI access log"),
+          ("/Billing/Claims?status=Paid",    "ti-currency-dollar",  "Collections Report",            "Paid claims and payment history"),
+          ("/Billing/Claims?status=Draft",   "ti-pencil",           "Unbilled Encounters",           "Encounters not yet billed"),
+          ("/RCM/PriorAuths",                "ti-license",          "Prior Authorization Status",    "PA requests and approval status"),
+        }){
+          <a href="@r.Item1" style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:#f8f9fa;border-radius:6px;text-decoration:none;border:1px solid #e5e7eb">
+            <i class="ti @r.Item2" style="font-size:20px;color:#004B8E;flex-shrink:0"></i>
+            <div><div style="font-weight:700;font-size:12px;color:#1f2937">@r.Item3</div><div style="font-size:10px;color:#6b7280">@r.Item4</div></div>
+            <i class="ti ti-chevron-right" style="margin-left:auto;color:#9ca3af"></i>
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="ec-card">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-table"></i>Recent Reports</h2></div>
+      <div class="ec-card-body p-0">
+        <table class="ec-table">
+          <thead><tr><th>Report Name</th><th>Period</th><th>Generated</th><th></th></tr></thead>
+          <tbody>
+          @foreach(var r in Model.Take(10))
+          {
+            <tr>
+              <td style="font-weight:600;font-size:12px">@r.ReportType</td>
+              <td style="font-size:11px;color:#6b7280">@r.PeriodStart.ToString("MM/dd/yyyy") - @r.PeriodEnd.ToString("MM/dd/yyyy")</td>
+              <td style="font-size:11px">@r.CreatedAt.ToString("MM/dd/yyyy")</td>
+              <td><span style="color:#004B8E;font-size:11px;cursor:pointer;font-weight:600">View</span></td>
+            </tr>
+          }
+          @if(!Model.Any()){<tr><td colspan="4" style="text-align:center;padding:30px;color:#9ca3af;font-size:12px">No reports generated yet. Use the links above to generate reports.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

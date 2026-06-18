@@ -1,0 +1,184 @@
+/* ══════════════════════════════════════════════════════
+   EyeCare EHR — Exam Workspace CSS
+   Matches: Single Screen Exam layout from mockups
+   OD = Pink (#f8d7da)  |  OS = Teal (#d1ecf1)
+   ══════════════════════════════════════════════════════ */
+
+/* ── Layout ─────────────────────────────────────────── */
+.exam-layout        { display:flex; height:100vh; overflow:hidden; font-size:12px; font-family:'Inter',sans-serif; }
+.exam-sidebar       { width:220px; min-width:220px; background:#1a3a5c; color:#fff; display:flex; flex-direction:column; overflow-y:auto; flex-shrink:0; }
+.exam-body          { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.exam-topbar        { background:#004B8E; color:#fff; padding:6px 14px; display:flex; align-items:center; gap:16px; font-size:11px; flex-shrink:0; }
+.exam-topbar strong { font-size:13px; font-weight:700; margin-right:4px; }
+.exam-topbar span   { opacity:.8; }
+.exam-topbar .tag   { background:#F68026; border-radius:4px; padding:2px 8px; font-size:10px; font-weight:700; }
+.exam-content       { flex:1; overflow-y:auto; background:#f0f2f5; }
+.exam-footer        { background:#fff; border-top:2px solid #004B8E; padding:8px 14px; display:flex; justify-content:flex-end; gap:8px; flex-shrink:0; }
+
+/* ── Sidebar ────────────────────────────────────────── */
+.exam-sidebar-header { background:#004B8E; padding:12px; font-weight:700; font-size:13px; display:flex; align-items:center; gap:8px; }
+.exam-sidebar-section { padding:4px 0; }
+.exam-sidebar-section .section-label { font-size:10px; text-transform:uppercase; color:rgba(255,255,255,.4); padding:6px 12px 2px; letter-spacing:.8px; }
+.exam-nav-item { display:flex; align-items:center; gap:8px; padding:7px 12px; cursor:pointer; font-size:12px; color:rgba(255,255,255,.8); border-left:3px solid transparent; transition:.15s; text-decoration:none; }
+.exam-nav-item:hover, .exam-nav-item.active { background:rgba(255,255,255,.1); border-left-color:#F68026; color:#fff; }
+.exam-nav-item .nav-check { width:16px; height:16px; border-radius:50%; background:#16a34a; display:flex; align-items:center; justify-content:center; font-size:9px; margin-left:auto; }
+.exam-nav-item .nav-alert { background:#dc2626; border-radius:10px; padding:1px 6px; font-size:9px; margin-left:auto; }
+
+/* ── Patient Quick Info (sidebar bottom) ─────────────── */
+.patient-quick { padding:10px 12px; border-top:1px solid rgba(255,255,255,.1); font-size:11px; }
+.patient-quick .pq-name { font-weight:700; font-size:13px; margin-bottom:4px; }
+.patient-quick .pq-row  { display:flex; justify-content:space-between; color:rgba(255,255,255,.7); margin-bottom:2px; }
+
+/* ── Section Panels ─────────────────────────────────── */
+.exam-section       { background:#fff; margin:6px 8px; border-radius:6px; border:1px solid #dee2e6; overflow:hidden; }
+.exam-section-hdr   { background:#004B8E; color:#fff; padding:6px 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; }
+.exam-section-hdr h6 { margin:0; font-size:12px; font-weight:600; letter-spacing:.3px; }
+.exam-section-hdr .hdr-actions { display:flex; gap:6px; align-items:center; }
+.exam-section-hdr .hdr-actions .btn-xs { font-size:10px; padding:2px 8px; border-radius:3px; border:1px solid rgba(255,255,255,.5); background:transparent; color:#fff; cursor:pointer; }
+.exam-section-hdr .hdr-actions .btn-xs:hover { background:rgba(255,255,255,.2); }
+.exam-section-body  { padding:10px; }
+
+/* ── OD / OS two-column grid ────────────────────────── */
+.odos-grid          { display:grid; grid-template-columns:1fr 1fr; gap:0; }
+.od-col             { background:#fde8ea; padding:8px; border-right:2px solid #fff; }
+.os-col             { background:#d4f1f4; padding:8px; }
+.od-col .col-label  { font-weight:700; font-size:11px; color:#721c24; margin-bottom:6px; text-align:center; background:#f5c6cb; border-radius:3px; padding:2px 6px; display:inline-block; }
+.os-col .col-label  { font-weight:700; font-size:11px; color:#0c5460; margin-bottom:6px; text-align:center; background:#bee5eb; border-radius:3px; padding:2px 6px; display:inline-block; }
+
+/* ── Form fields inside OD/OS ───────────────────────── */
+.ef-row             { display:flex; align-items:center; gap:4px; margin-bottom:5px; flex-wrap:wrap; }
+.ef-label           { font-size:11px; font-weight:600; color:#374151; min-width:70px; flex-shrink:0; }
+.ef-label.w50       { min-width:50px; }
+.ef-label.w40       { min-width:40px; }
+.ef-input           { border:1px solid #adb5bd; border-radius:3px; padding:3px 6px; font-size:11px; background:#fff; min-width:0; }
+.ef-input:focus     { outline:none; border-color:#004B8E; box-shadow:0 0 0 2px rgba(0,75,142,.15); }
+.ef-input.sm        { width:52px; }
+.ef-input.md        { width:80px; }
+.ef-input.lg        { width:120px; }
+.ef-input.xl        { width:160px; }
+.ef-input.full      { width:100%; }
+.ef-select          { border:1px solid #adb5bd; border-radius:3px; padding:3px 6px; font-size:11px; background:#fff; }
+.ef-select:focus    { outline:none; border-color:#004B8E; }
+.ef-textarea        { border:1px solid #adb5bd; border-radius:3px; padding:4px 6px; font-size:11px; width:100%; resize:vertical; min-height:60px; }
+
+/* ── VA / Refraction grid ───────────────────────────── */
+.refraction-hdr     { display:grid; grid-template-columns:30px repeat(8,1fr) 60px 40px; gap:2px; margin-bottom:3px; }
+.refraction-hdr span { font-size:10px; font-weight:700; color:#6b7280; text-align:center; }
+.refraction-row     { display:grid; grid-template-columns:30px repeat(8,1fr) 60px 40px; gap:2px; margin-bottom:3px; align-items:center; }
+.refraction-row .row-label { font-size:10px; font-weight:700; color:#374151; }
+
+/* ── IOP section ────────────────────────────────────── */
+.iop-grid           { display:grid; grid-template-columns:1fr 1fr; gap:0; }
+.iop-od             { background:#fde8ea; padding:8px; border-right:2px solid #fff; }
+.iop-os             { background:#d4f1f4; padding:8px; }
+.iop-fields         { display:grid; grid-template-columns:auto 80px auto 80px; gap:4px 8px; align-items:center; }
+.iop-fields label   { font-size:11px; font-weight:600; }
+
+/* ── Slit Lamp / Fundus ─────────────────────────────── */
+.sl-grid            { display:grid; grid-template-columns:80px 1fr 1fr; gap:0; }
+.sl-label-col       { display:flex; flex-direction:column; }
+.sl-label-cell      { font-size:11px; font-weight:600; padding:4px 8px; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; min-height:30px; }
+.sl-od-col, .sl-os-col { display:flex; flex-direction:column; }
+.sl-od-col .sl-cell { background:#fde8ea; border-bottom:1px solid #f5c6cb; border-left:1px solid #f5c6cb; }
+.sl-os-col .sl-cell { background:#d4f1f4; border-bottom:1px solid #bee5eb; border-left:1px solid #bee5eb; }
+.sl-cell            { padding:3px 6px; min-height:30px; display:flex; align-items:center; }
+.sl-cell input      { border:none; background:transparent; font-size:11px; width:100%; outline:none; }
+.sl-cell input:focus { background:rgba(255,255,255,.6); border-radius:2px; }
+.sl-hdr             { display:contents; }
+.sl-hdr-label       { background:#004B8E; color:#fff; font-size:10px; font-weight:700; padding:3px 6px; text-align:center; }
+
+/* ── Diagnosis table ────────────────────────────────── */
+.dx-table           { width:100%; border-collapse:collapse; font-size:11px; }
+.dx-table th        { background:#004B8E; color:#fff; padding:5px 8px; font-weight:600; white-space:nowrap; }
+.dx-table td        { padding:4px 8px; border-bottom:1px solid #e5e7eb; vertical-align:middle; }
+.dx-table tr:hover td { background:#f0f7ff; }
+.dx-table .status-select { font-size:10px; padding:1px 4px; border:1px solid #adb5bd; border-radius:3px; }
+.dx-new             { background:#fff3cd !important; }
+
+/* ── Billing / CPT table ────────────────────────────── */
+.billing-grid       { display:grid; grid-template-columns:3fr 2fr; gap:10px; }
+.cpt-table          { width:100%; border-collapse:collapse; font-size:11px; }
+.cpt-table th       { background:#004B8E; color:#fff; padding:5px 8px; font-weight:600; }
+.cpt-table td       { padding:4px 8px; border-bottom:1px solid #e5e7eb; vertical-align:middle; }
+.encounter-table    { width:100%; border-collapse:collapse; font-size:11px; }
+.encounter-table th { background:#1a3a5c; color:#fff; padding:5px 8px; font-weight:600; }
+.encounter-table td { padding:4px 8px; border-bottom:1px solid #e5e7eb; }
+.pending-charges    { margin-top:8px; }
+.pending-charges-hdr { background:#F68026; color:#fff; padding:5px 10px; font-weight:700; font-size:12px; border-radius:4px 4px 0 0; }
+.additional-dx      { background:#e9f5ff; border:1px solid #bee5ff; border-radius:4px; padding:6px 10px; font-size:11px; color:#003d80; margin:6px 0; font-family:monospace; }
+.summary-box        { background:#fff8e1; border:1px solid #ffe082; border-radius:4px; padding:8px 10px; font-size:11px; color:#5d4037; }
+
+/* ── Patient Dashboard panels ───────────────────────── */
+.pd-panel           { background:#fff; border-radius:6px; border:1px solid #dee2e6; overflow:hidden; margin-bottom:8px; }
+.pd-panel-hdr       { background:#004B8E; color:#fff; padding:5px 10px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+.pd-panel-hdr h6    { margin:0; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+.pd-panel-hdr .chevron { font-size:10px; transition:.2s; }
+.pd-table           { width:100%; border-collapse:collapse; font-size:11px; }
+.pd-table th        { background:#1a3a5c; color:#fff; padding:4px 8px; font-size:10px; font-weight:600; }
+.pd-table td        { padding:3px 8px; border-bottom:1px solid #f0f0f0; }
+.pd-table tr:hover td { background:#f8f9fa; }
+
+/* ── Longitudinal chart ─────────────────────────────── */
+.longitudinal       { border:1px solid #dee2e6; border-radius:6px; overflow:hidden; }
+.longi-hdr          { background:#004B8E; color:#fff; padding:5px 10px; display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.longi-table        { width:100%; border-collapse:collapse; font-size:11px; }
+.longi-table th     { background:#1a3a5c; color:#fff; padding:4px 8px; font-size:10px; text-align:center; }
+.longi-table td     { padding:4px 8px; border-bottom:1px solid #f0f0f0; border-right:1px solid #f0f0f0; text-align:center; }
+.longi-table td:first-child { text-align:left; font-weight:600; background:#f8f9fa; }
+.longi-dot          { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.longi-dot.rx       { background:#004B8E; }
+.longi-dot.dilate   { background:#F68026; }
+.longi-dot.photo    { background:#16a34a; }
+
+/* ── Active patient list ─────────────────────────────── */
+.apt-list           { width:100%; border-collapse:collapse; font-size:11px; }
+.apt-list th        { background:#004B8E; color:#fff; padding:5px 8px; font-weight:600; }
+.apt-list td        { padding:4px 8px; border-bottom:1px solid #e5e7eb; vertical-align:middle; }
+.apt-list tr.in-progress td { background:#fff3cd; }
+.apt-list .status-sel { font-size:10px; padding:1px 3px; border:1px solid #adb5bd; border-radius:3px; }
+
+/* ── Clinical Dashboard ─────────────────────────────── */
+.cd-card            { background:#fff; border-radius:6px; border:1px solid #dee2e6; padding:10px; height:100%; }
+.cd-card-title      { font-size:11px; font-weight:700; color:#004B8E; margin-bottom:8px; border-bottom:2px solid #004B8E; padding-bottom:4px; }
+.cd-metric          { text-align:center; padding:8px; }
+.cd-metric .val     { font-size:28px; font-weight:800; color:#004B8E; }
+.cd-metric .lbl     { font-size:11px; color:#6b7280; }
+.cd-gauge           { position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+
+/* ── Buttons ────────────────────────────────────────── */
+.btn-save-exit      { background:#6c757d; color:#fff; border:none; padding:6px 16px; border-radius:4px; font-size:12px; font-weight:600; cursor:pointer; }
+.btn-save-exit:hover { background:#5a6268; }
+.btn-save-sign      { background:#004B8E; color:#fff; border:none; padding:6px 16px; border-radius:4px; font-size:12px; font-weight:600; cursor:pointer; }
+.btn-save-sign:hover { background:#003366; }
+.btn-normal         { background:#16a34a; color:#fff; border:none; padding:2px 8px; border-radius:3px; font-size:10px; cursor:pointer; }
+.btn-clear          { background:#dc2626; color:#fff; border:none; padding:2px 8px; border-radius:3px; font-size:10px; cursor:pointer; }
+.btn-prev           { background:#6c757d; color:#fff; border:none; padding:2px 8px; border-radius:3px; font-size:10px; cursor:pointer; }
+.btn-graph          { background:#0284c7; color:#fff; border:none; padding:2px 8px; border-radius:3px; font-size:10px; cursor:pointer; }
+.btn-draw           { background:#7c3aed; color:#fff; border:none; padding:2px 8px; border-radius:3px; font-size:10px; cursor:pointer; }
+.btn-join           { background:#F68026; color:#fff; border:none; padding:4px 14px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer; }
+
+/* ── CDS alert badge ─────────────────────────────────── */
+.cds-alert          { background:#dc2626; color:#fff; border-radius:4px; padding:3px 8px; font-size:10px; font-weight:700; cursor:pointer; }
+.cds-alert:hover    { background:#b91c1c; }
+
+/* ── Tabs ────────────────────────────────────────────── */
+.dx-tabs            { display:flex; gap:0; margin-bottom:8px; }
+.dx-tab             { padding:5px 14px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid #dee2e6; background:#f8f9fa; color:#6b7280; }
+.dx-tab:first-child { border-radius:4px 0 0 4px; }
+.dx-tab:last-child  { border-radius:0 4px 4px 0; }
+.dx-tab.active      { background:#004B8E; color:#fff; border-color:#004B8E; }
+
+/* ── Most used dx panel ──────────────────────────────── */
+.most-used-panel    { background:#f8f9fa; border:1px solid #dee2e6; border-radius:4px; padding:6px; }
+.most-used-panel .mu-title { font-size:10px; font-weight:700; color:#374151; margin-bottom:4px; }
+.mu-table           { width:100%; border-collapse:collapse; font-size:10px; }
+.mu-table th        { background:#1a3a5c; color:#fff; padding:3px 6px; font-weight:600; }
+.mu-table td        { padding:3px 6px; border-bottom:1px solid #e5e7eb; cursor:pointer; }
+.mu-table tr:hover td { background:#e6f0f9; }
+
+/* ── Responsive scroll ───────────────────────────────── */
+.scroll-x           { overflow-x:auto; }
+@media (max-width:1200px) {
+  .exam-sidebar     { width:180px; min-width:180px; }
+  .odos-grid        { grid-template-columns:1fr; }
+}

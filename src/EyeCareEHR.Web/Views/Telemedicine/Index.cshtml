@@ -1,0 +1,26 @@
+@model List<EyeCareEHR.Core.Entities.TelemedicineSession>
+@{ ViewData["Title"] = "Telemedicine"; 
+    ViewData["HeaderActions"] = "<a href=\'/Telemedicine/Schedule\' class=\'btn btn-ec-primary btn-sm\'><i class=\'ti ti-plus me-1\'></i>Schedule Session</a><a href=\'/Dashboard\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back</a>";
+}
+<div class="ec-card">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-video"></i>Telemedicine Sessions</h2>
+    <a href="/Telemedicine/Schedule" class="btn btn-ec-primary btn-sm"><i class="ti ti-video-plus me-1"></i>Schedule Session</a>
+  </div>
+  <div class="ec-card-body p-0"><table class="ec-table"><thead><tr><th>Patient</th><th>Type</th><th>Scheduled</th><th>Duration</th><th>Status</th><th>Meeting ID</th><th></th></tr></thead>
+  <tbody>
+  @foreach(var s in Model){<tr>
+    <td>@s.Patient?.FullName</td><td>@s.SessionType</td>
+    <td>@s.ScheduledAt.ToString("MM/dd/yyyy h:mm tt")</td>
+    <td>@(s.DurationMinutes.HasValue?s.DurationMinutes+"min":"—")</td>
+    <td><span class="ec-badge @(s.Status=="Completed"?"ec-badge-success":s.Status=="InProgress"?"ec-badge-accent":"ec-badge-muted")">@s.Status</span></td>
+    <td style="font-family:monospace">@s.MeetingId</td>
+    <td>
+      <div class="actions">@if(s.Status=="Scheduled"||s.Status=="InProgress"){<a href="/Telemedicine/Join/@s.Id" class="btn-save">Join</a>}@if(s.Status=="Scheduled"){<button class="btn-delete" onclick="cancelSession('@s.Id')">Cancel</button>}</div>
+    </td>
+  </tr>}
+  @if(!Model.Any()){<tr><td colspan="7" class="text-center text-muted py-5">No upcoming sessions.</td></tr>}
+  </tbody></table></div></div>
+
+<script>
+async function cancelSession(id){if(!confirm("Cancel session?"))return;await fetch("/Telemedicine/DeleteSession",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});location.reload();}
+</script>

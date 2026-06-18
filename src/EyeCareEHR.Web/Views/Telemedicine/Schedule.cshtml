@@ -1,0 +1,57 @@
+@model EyeCareEHR.Core.Entities.TelemedicineSession
+@{ ViewData["Title"] = "Schedule Telemedicine"; 
+    ViewData["HeaderActions"] = "<a href=\'/Telemedicine\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back</a>";
+}
+<div class="ec-card" style="max-width:600px">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-video-plus"></i>Schedule Telemedicine Session</h2></div>
+  <div class="ec-card-body">
+    <form asp-action="Schedule" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" asp-for="ProviderId">
+      <div class="row g-3">
+        <div class="col-12"><label class="form-label fw-bold">Patient *</label>
+          <input type="hidden" asp-for="PatientId" id="telemPatientId"/>
+          <div style="position:relative">
+            <input type="text" id="telemPatSearch" class="form-control form-control-sm"
+                   placeholder="Type patient name or MRN..." autocomplete="off"
+                   value="@(ViewBag.Patient?.FullName ?? "")"
+                   oninput="searchPtTelem(this.value)" required>
+            <div id="telemPatDrop" style="position:absolute;left:0;right:0;top:100%;z-index:999;background:#fff;border:1px solid #dee2e6;border-top:none;border-radius:0 0 5px 5px;max-height:200px;overflow-y:auto;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+          </div>
+          <div id="telemPtCard" style="display:@(ViewBag.Patient!=null?"block":"none");margin-top:4px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;padding:5px 10px;font-size:11px;color:#004B8E;font-weight:600">
+            @if(ViewBag.Patient != null){ <text>✅ @ViewBag.Patient?.FullName — @ViewBag.Patient?.MRN</text> }
+          </div>
+        </div>
+        <div class="col-md-6"><label class="form-label fw-bold">Session Type</label><select asp-for="SessionType" class="form-select form-select-sm"><option>Consultation</option><option>PreOp</option><option>PostOp</option><option>FollowUp</option></select></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Scheduled Date/Time *</label><input asp-for="ScheduledAt" type="datetime-local" class="form-control form-control-sm" required></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Video Provider</label><select asp-for="VideoProvider" class="form-select form-select-sm"><option>Custom</option><option>Zoom</option><option>Teams</option><option>Google Meet</option></select></div>
+        <div class="col-12"><div class="form-check"><input asp-for="PatientConsentGiven" type="checkbox" class="form-check-input"><label class="form-check-label">Patient consent for telehealth obtained</label></div></div>
+        <div class="col-12 d-flex gap-2"><button type="submit" class="btn btn-ec-primary">Schedule Session</button><a href="/Telemedicine" class="btn btn-ec-outline">Cancel</a></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+async function searchPtTelem(q){
+  const drop=document.getElementById('telemPatDrop');
+  if(q.length<2){drop.style.display='none';return;}
+  const r=await fetch('/Patient/Search?q='+encodeURIComponent(q));
+  const data=await r.json();
+  drop.innerHTML=data.map(p=>`<div onmousedown="selectPtTelem('${p.id}','${p.fullName}','${p.mRN}')" style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''"><strong style="color:#004B8E">${p.fullName}</strong> <span style="color:#6b7280">${p.mRN}</span></div>`).join('');
+  drop.style.display=data.length?'block':'none';
+}
+function selectPtTelem(id,name,mrn){
+  document.getElementById('telemPatientId').value=id;
+  document.getElementById('telemPatSearch').value=name+' ('+mrn+')';
+  document.getElementById('telemPatDrop').style.display='none';
+  const card=document.getElementById('telemPtCard');
+  card.innerHTML='✅ '+name+' — '+mrn;card.style.display='block';
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#telemPatSearch')&&!e.target.closest('#telemPatDrop'))
+    document.getElementById('telemPatDrop').style.display='none';
+});
+</script>
+}

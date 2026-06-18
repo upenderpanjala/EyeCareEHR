@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+    <title>@ViewData["Title"] — VisionCare EHR</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/eyecare.css"/>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var ctrl   = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    @* ── Role helpers ── *@
+    var isSuperAdmin    = User.IsInRole("SuperAdmin");
+    var isPracticeAdmin = User.IsInRole("PracticeAdmin");
+    var isDoctor        = User.IsInRole("Ophthalmologist") || User.IsInRole("Optometrist") ||
+                          User.IsInRole("RetinaSpecialist") || User.IsInRole("PediatricSpecialist");
+    var isTech          = User.IsInRole("Technician");
+    var isFrontDesk     = User.IsInRole("FrontDesk");
+    var isBilling       = User.IsInRole("BillingStaff");
+    var isAdmin         = isSuperAdmin || isPracticeAdmin;
+    var isClinical      = isDoctor || isTech;
+    var canAccessClinical    = isClinical || isAdmin;
+    var canAccessBilling     = isBilling  || isAdmin;
+    var canAccessFrontDesk   = isFrontDesk || isAdmin || isClinical;
+    var canAccessAdmin       = isAdmin;
+
+    var userRole = isSuperAdmin    ? "Super Admin"       :
+                   isPracticeAdmin ? "Practice Admin"    :
+                   User.IsInRole("Ophthalmologist") ? "Ophthalmologist" :
+                   User.IsInRole("RetinaSpecialist") ? "Retina Specialist" :
+                   User.IsInRole("PediatricSpecialist") ? "Pediatric Spec." :
+                   User.IsInRole("Optometrist") ? "Optometrist" :
+                   isTech     ? "Technician"  :
+                   isFrontDesk ? "Front Desk"  :
+                   isBilling   ? "Billing Staff" : "Staff";
+
+    var userName = User.Identity!.Name?.Split('@')[0] ?? "User";
+
+    <div class="ec-layout">
+
+        <!-- ══════════════════════════════════════════════════
+             SIDEBAR — Role-based navigation
+        ══════════════════════════════════════════════════ -->
+        <aside class="ec-sidebar" id="sidebar">
+
+            <!-- Brand -->
+            <div class="ec-sidebar-brand">
+                <svg width="30" height="30" viewBox="0 0 32 32">
+                    <circle cx="16" cy="16" r="16" fill="#004B8E"/>
+                    <circle cx="16" cy="16" r="8" fill="none" stroke="#F68026" stroke-width="3"/>
+                    <circle cx="16" cy="16" r="3" fill="#F68026"/>
+                </svg>
+                <div class="ec-brand-text">
+                    <div class="ec-brand-name">VisionCare</div>
+                    <div class="ec-brand-sub">Enterprise EHR</div>
+                </div>
+            </div>
+
+            <!-- Global Patient Search — shown to all clinical/admin users -->
+            @if(canAccessClinical || canAccessFrontDesk)
+            {
+            <div class="ec-sidebar-search">
+                <div class="ec-search-box">
+                    <i class="ti ti-search"></i>
+                    <input type="text" id="globalPatientSearch" placeholder="Search patient..." autocomplete="off">
+                </div>
+                <div id="searchResults" class="ec-search-results"></div>
+            </div>
+            }
+
+            <nav class="ec-nav">
+
+                <!-- ── HOME (all roles) ── -->
+                <a href="/Dashboard" class="ec-nav-item @(ctrl=="Dashboard"?"active":"")">
+                    <i class="ti ti-home"></i><span>Home</span>
+                </a>
+
+                @* ══════════════════════════════
+                   FRONT DESK SECTION
+                   Can see: patients, scheduling, queue, optical, portal
+                ══════════════════════════════ *@
+                @if(isFrontDesk || isAdmin || isClinical)
+                {
+                <div class="ec-nav-section">PATIENTS</div>
+                <a href="/Patient" class="ec-nav-item @(ctrl=="Patient"?"active":"")">
+                    <i class="ti ti-users"></i><span>Patient Selection</span>
+                </a>
+                <a href="/PatientVisit" class="ec-nav-item @(ctrl=="PatientDashboard"||ctrl=="PatientVisit"?"active":"")"
+                   title="Select a patient to open their dashboard">
+                    <i class="ti ti-layout-dashboard"></i><span>Patient Dashboard</span>
+                </a>
+                <a href="/Appointment/Calendar" class="ec-nav-item @(ctrl=="Appointment"?"active":"")">
+                    <i class="ti ti-calendar"></i><span>Scheduling</span>
+                </a>
+                <a href="/PMS/Queue" class="ec-nav-item @(ctrl=="PMS"&&action=="Queue"?"active":"")">
+                    <i class="ti ti-list-numbers"></i><span>Patient Queue</span>
+                </a>
+                }
+
+                @* ══════════════════════════════
+                   CLINICAL SECTION
+                   Doctors, Techs, Admins only
+                ══════════════════════════════ *@
+                @if(canAccessClinical)
+                {
+                <div class="ec-nav-section">CLINICAL</div>
+                <a href="/PatientVisit" class="ec-nav-item @(ctrl=="PatientVisit"||ctrl=="Exam"?"active":"")">
+                    <i class="ti ti-stethoscope"></i><span>Patient Visit</span>
+                </a>
+                <a href="/Imaging" class="ec-nav-item @(ctrl=="Imaging"?"active":"")">
+                    <i class="ti ti-eye"></i><span>Image Viewer</span>
+                </a>
+                <a href="/Pharmacy/Index" class="ec-nav-item @(ctrl=="Pharmacy"?"active":"")">
+                    <i class="ti ti-pill"></i><span>Rx / Pharmacy</span>
+                </a>
+                <a href="/Diagnostics/Equipment" class="ec-nav-item @(ctrl=="Diagnostics"||ctrl=="DocCenter"?"active":"")">
+                    <i class="ti ti-device-desktop-analytics"></i><span>Diagnostics</span>
+                </a>
+                <a href="/CDSS/Alerts" class="ec-nav-item @(ctrl=="CDSS"?"active":"")">
+                    <i class="ti ti-bell-ringing"></i><span>CDSS Alerts</span>
+                </a>
+                <a href="/Surgery" class="ec-nav-item @(ctrl=="Surgery"?"active":"")">
+                    <i class="ti ti-scalpel"></i><span>Surgery / ASC</span>
+                </a>
+                }
+
+                @* ══════════════════════════════
+                   OPERATIONS (Front Desk + Clinical + Admin)
+                ══════════════════════════════ *@
+                @if(isFrontDesk || isAdmin || isClinical)
+                {
+                <div class="ec-nav-section">OPERATIONS</div>
+                @if(isFrontDesk || isAdmin)
+                {
+                <a href="/Optical" class="ec-nav-item @(ctrl=="Optical"?"active":"")">
+                    <i class="ti ti-eyeglass"></i><span>Optical POS</span>
+                </a>
+                <a href="/Telemedicine" class="ec-nav-item @(ctrl=="Telemedicine"?"active":"")">
+                    <i class="ti ti-video"></i><span>Telemedicine</span>
+                </a>
+                <a href="/Portal/PendingRequests" class="ec-nav-item @(ctrl=="Portal"?"active":"")">
+                    <i class="ti ti-device-mobile-message"></i><span>Patient Portal</span>
+                </a>
+                }
+                @if(isClinical && !isFrontDesk)
+                {
+                <a href="/Optical" class="ec-nav-item @(ctrl=="Optical"?"active":"")">
+                    <i class="ti ti-eyeglass"></i><span>Optical POS</span>
+                </a>
+                <a href="/Telemedicine" class="ec-nav-item @(ctrl=="Telemedicine"?"active":"")">
+                    <i class="ti ti-video"></i><span>Telemedicine</span>
+                </a>
+                }
+                }
+
+                @* ══════════════════════════════
+                   FINANCE — Billing + Admin only
+                ══════════════════════════════ *@
+                @if(canAccessBilling)
+                {
+                <div class="ec-nav-section">FINANCE</div>
+                <a href="/Billing/Claims" class="ec-nav-item @(ctrl=="Billing"?"active":"")">
+                    <i class="ti ti-receipt-2"></i><span>Billing / Claims</span>
+                </a>
+                <a href="/RCM/PriorAuths" class="ec-nav-item @(ctrl=="RCM"?"active":"")">
+                    <i class="ti ti-license"></i><span>RCM / Prior Auth</span>
+                </a>
+                }
+
+                @* ══════════════════════════════
+                   ADMIN — SuperAdmin + PracticeAdmin only
+                   HIPAA: audit logs, staff, integration restricted
+                ══════════════════════════════ *@
+                @if(canAccessAdmin)
+                {
+                <div class="ec-nav-section">ADMINISTRATION</div>
+                <a href="/Admin" class="ec-nav-item @(ctrl=="Admin"&&action=="Index"?"active":"")">
+                    <i class="ti ti-building-hospital"></i><span>HIS Overview</span>
+                </a>
+                <a href="/Admin/Staff" class="ec-nav-item @(ctrl=="Admin"&&action=="Staff"?"active":"")">
+                    <i class="ti ti-id-badge-2"></i><span>Staff Management</span>
+                </a>
+                <a href="/Admin/Reports" class="ec-nav-item @(ctrl=="Admin"&&action=="Reports"?"active":"")">
+                    <i class="ti ti-chart-bar"></i><span>Analytics / Reports</span>
+                </a>
+                @if(isSuperAdmin)
+                {
+                <a href="/Admin/Integration" class="ec-nav-item @(ctrl=="Admin"&&action=="Integration"?"active":"")">
+                    <i class="ti ti-arrows-exchange"></i><span>Integration / FHIR</span>
+                </a>
+                <a href="/Admin/AuditLog" class="ec-nav-item @(ctrl=="Admin"&&action=="AuditLog"?"active":"")">
+                    <i class="ti ti-shield-check"></i><span>HIPAA Audit Log</span>
+                </a>
+                }
+                }
+
+            </nav>
+
+            <!-- ══ SIDEBAR FOOTER — Logout for ALL users ══ -->
+            <div class="ec-sidebar-footer">
+                <div class="ec-user-avatar">@(userName.FirstOrDefault())</div>
+                <div class="ec-user-info">
+                    <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@userName</div>
+                    <div style="font-size:10px;color:rgba(255,255,255,.45)">@userRole</div>
+                </div>
+                <form asp-controller="Auth" asp-action="Logout" method="post" style="margin:0;flex-shrink:0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit"
+                            title="Logout — @userName"
+                            style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:5px;color:rgba(255,255,255,.8);padding:5px 9px;cursor:pointer;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;white-space:nowrap"
+                            onmouseover="this.style.background='rgba(255,255,255,.25)'"
+                            onmouseout="this.style.background='rgba(255,255,255,.12)'">
+                        <i class="ti ti-logout" style="font-size:15px"></i>Logout
+                    </button>
+                </form>
+            </div>
+
+        </aside>
+
+        <!-- ══════════════════════════════════════════════════
+             MAIN CONTENT
+        ══════════════════════════════════════════════════ -->
+        <div class="ec-main">
+            <header class="ec-header">
+                <button class="ec-menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none">
+                    <i class="ti ti-menu-2"></i>
+                </button>
+
+                <!-- HIPAA: show current user role + session info in header -->
+                <div class="ec-header-title">
+                    <h1>@(ViewData["Title"] ?? "Dashboard")</h1>
+                    @if(ViewData["Subtitle"] != null){<span class="ec-header-sub">@ViewData["Subtitle"]</span>}
+                </div>
+
+                <div class="ec-header-actions">
+                    @if(ViewData["HeaderActions"] != null)
+                    {
+                        @Html.Raw(ViewData["HeaderActions"]?.ToString())
+                    }
+                    else
+                    {
+                        @* Default header actions based on role *@
+                        @if(canAccessClinical || canAccessFrontDesk)
+                        {
+                            <a href="/Appointment/Create" class="btn btn-ec-outline btn-sm">
+                                <i class="ti ti-calendar-plus me-1"></i>Schedule
+                            </a>
+                        }
+                        @if(canAccessClinical || canAccessFrontDesk || isAdmin)
+                        {
+                            <a href="/Patient/Create" class="btn btn-ec-primary btn-sm">
+                                <i class="ti ti-user-plus me-1"></i>New Patient
+                            </a>
+                        }
+                    }
+                </div>
+            </header>
+
+            <div class="ec-content">
+                @* HIPAA session + role badge *@
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:11px;color:#6b7280">
+                    <span style="background:#e8f2fb;color:#004B8E;border-radius:4px;padding:2px 9px;font-weight:700;border:1px solid #bfdbfe">
+                        <i class="ti ti-shield-lock" style="font-size:11px"></i> @userRole
+                    </span>
+                    <span style="color:#9ca3af">|</span>
+                    <span>Session: @userName</span>
+                    <span style="color:#9ca3af">|</span>
+                    <span>@DateTime.Now.ToString("MMM d, yyyy h:mm tt")</span>
+                    <span style="color:#9ca3af;margin-left:auto;font-size:10px">HIPAA Compliant &bull; All actions logged</span>
+                </div>
+
+                @if(TempData["Success"] != null){
+                    <div class="alert alert-success alert-dismissible fade show mb-3" style="font-size:12px">
+                        <i class="ti ti-circle-check me-2"></i>@TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if(TempData["Error"] != null){
+                    <div class="alert alert-danger alert-dismissible fade show mb-3" style="font-size:12px">
+                        <i class="ti ti-alert-circle me-2"></i>@TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if(TempData["Info"] != null){
+                    <div class="alert alert-info alert-dismissible fade show mb-3" style="font-size:12px">
+                        <i class="ti ti-info-circle me-2"></i>@TempData["Info"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </div>
+
+            <footer class="ec-footer">
+                <span>VisionCare EHR Enterprise &copy; @DateTime.Now.Year</span>
+                <span class="ms-auto" style="font-size:10px;opacity:.4">HIPAA Compliant &bull; FHIR R4 &bull; HL7 v2.x &bull; 256-bit TLS</span>
+            </footer>
+        </div>
+    </div>
+
+    <div id="ec-toast-container" style="position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px"></div>
+}
+else
+{
+    @RenderBody()
+}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.7/signalr.min.js"></script>
+<script src="~/js/eyecare.js"></script>
+<script>
+// Global patient search
+const si = document.getElementById('globalPatientSearch');
+const sr = document.getElementById('searchResults');
+if(si && sr){
+    si.addEventListener('input', async function(){
+        const q = this.value.trim();
+        if(q.length < 2){ sr.style.display='none'; return; }
+        try{
+            const r = await fetch('/Patient/Search?q='+encodeURIComponent(q));
+            const data = await r.json();
+            sr.innerHTML = data.map(p=>`
+                <a href="/PatientDashboard/Index/${p.id}" class="ec-search-item">
+                    <strong>${p.fullName}</strong>
+                    <span>${p.mRN}</span>
+                    <span style="color:#9ca3af;font-size:10px">${p.dOB||''}</span>
+                </a>`).join('');
+            sr.style.display = data.length ? 'block' : 'none';
+        }catch(e){ sr.style.display='none'; }
+    });
+    document.addEventListener('click', e=>{
+        if(!e.target.closest('.ec-sidebar-search')) sr.style.display='none';
+    });
+}
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

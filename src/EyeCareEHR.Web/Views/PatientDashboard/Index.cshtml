@@ -1,0 +1,525 @@
+@model EyeCareEHR.Core.Entities.Patient
+@{
+    ViewData["Title"] = "Patient Dashboard";
+    Layout = null;
+    var notes  = ViewBag.RecentNotes as List<EyeCareEHR.Core.Entities.ClinicalNote> ?? new();
+    var ptId   = Model.Id;
+    var ins    = Model.Insurances?.FirstOrDefault()?.InsurancePlan?.PayerName ?? "—";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Patient Dashboard — @Model.FullName</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;background:#f0f2f5;overflow:hidden;}
+
+/* ── OUTER SHELL ── */
+.pd-shell { display:flex; height:100vh; overflow:hidden; }
+
+/* ── LEFT ICON NAV (62px) ── */
+.pd-icons { width:62px; min-width:62px; background:#1a3a5c; display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto; }
+.pd-icons-logo { background:#004B8E; padding:10px 0; display:flex; justify-content:center; align-items:center; border-bottom:1px solid rgba(255,255,255,.1); }
+.pd-icon-a { display:flex; flex-direction:column; align-items:center; padding:7px 2px; color:rgba(255,255,255,.7); text-decoration:none !important; font-size:8.5px; gap:2px; text-align:center; border-bottom:1px solid rgba(255,255,255,.05); border-left:3px solid transparent; line-height:1.2; transition:all .12s; }
+.pd-icon-a:hover { background:rgba(255,255,255,.1); color:#fff; border-left-color:#F68026; }
+.pd-icon-a i { font-size:18px; }
+
+/* ── MIDDLE INFO PANEL (240px) ── */
+.pd-info { width:240px; min-width:240px; background:#1a3a5c; color:#fff; display:flex; flex-direction:column; overflow:hidden; }
+.pd-info-scroll { flex:1; overflow-y:auto; }
+.pd-patient-card { padding:12px; border-bottom:1px solid rgba(255,255,255,.1); display:flex; gap:10px; align-items:flex-start; }
+.pd-avatar { width:52px; height:52px; border-radius:50%; background:#004B8E; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px; flex-shrink:0; color:#fff; }
+.pd-patient-name { font-weight:700; font-size:13px; margin-bottom:3px; }
+.pd-patient-meta { font-size:10px; color:rgba(255,255,255,.6); line-height:1.7; }
+.msg-hdr { padding:5px 12px; font-weight:800; font-size:9px; text-transform:uppercase; letter-spacing:.9px; color:rgba(255,255,255,.45); border-top:1px solid rgba(255,255,255,.08); border-bottom:1px solid rgba(255,255,255,.05); margin-top:4px; }
+.msg-row { display:flex; justify-content:space-between; align-items:center; padding:5px 12px; font-size:11px; border-bottom:1px solid rgba(255,255,255,.04); text-decoration:none !important; color:rgba(255,255,255,.82); transition:background .1s; }
+.msg-row:hover { background:rgba(255,255,255,.09); color:#fff; }
+.msg-badge { background:#F68026; border-radius:10px; padding:1px 8px; font-size:10px; font-weight:700; color:#fff; }
+.link-row { display:flex; justify-content:space-between; align-items:center; padding:4px 12px; font-size:11px; color:rgba(255,255,255,.6); text-decoration:none !important; transition:color .1s; }
+.link-row:hover { color:#fff; }
+
+/* ── LOGOUT FOOTER (always at bottom of info panel) ── */
+.pd-logout-bar { padding:8px 12px; border-top:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.18); display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.pd-logout-avatar { width:28px; height:28px; border-radius:50%; background:#F68026; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.pd-logout-info { flex:1; min-width:0; }
+.pd-logout-info .u-name { font-size:11px; font-weight:600; color:rgba(255,255,255,.9); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pd-logout-info .u-role { font-size:10px; color:rgba(255,255,255,.4); }
+.pd-logout-btn { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2); border-radius:5px; color:rgba(255,255,255,.8); padding:4px 9px; cursor:pointer; font-size:11px; display:flex; align-items:center; gap:4px; transition:background .1s; }
+.pd-logout-btn:hover { background:rgba(255,255,255,.22); color:#fff; }
+
+/* ── MAIN CONTENT AREA ── */
+.pd-main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.pd-topbar { background:#004B8E; color:#fff; padding:5px 14px; font-size:11px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; flex-shrink:0; min-height:34px; }
+.pd-topbar strong { color:rgba(255,255,255,.6); }
+.pd-body { flex:1; overflow-y:auto; padding:8px; background:#f0f2f5; }
+.pd-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+/* ── CONTENT PANELS ── */
+.pd-panel { background:#fff; border-radius:5px; border:1px solid #e5e7eb; overflow:hidden; }
+.pd-panel-hdr { background:#004B8E; color:#fff; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; }
+.pd-panel-hdr h6 { margin:0; font-size:11px; font-weight:700; }
+.pd-table { width:100%; border-collapse:collapse; font-size:11px; }
+.pd-table th { background:#e8f0fb; color:#1f2937; padding:4px 8px; font-weight:700; border-bottom:1px solid #dee2e6; font-size:10px; text-align:left; }
+.pd-table td { padding:4px 8px; border-bottom:1px solid #f0f0f0; vertical-align:top; }
+.pd-table tr:hover td { background:#f9faff; }
+
+/* ── LONGITUDINAL CHART ── */
+.longi-panel { background:#fff; border-radius:5px; border:1px solid #e5e7eb; overflow:hidden; }
+.longi-hdr { background:#004B8E; color:#fff; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; }
+.longi-hdr span { font-size:11px; font-weight:700; }
+.longi-table { width:100%; border-collapse:collapse; font-size:10px; }
+.longi-table th { background:#1a3a5c; color:#fff; padding:4px 8px; text-align:center; font-size:10px; }
+.longi-table td { padding:3px 8px; border-bottom:1px solid #f0f0f0; text-align:center; }
+.longi-table tr:first-child td { text-align:left; font-weight:600; }
+.longi-visit { background:#004B8E !important; color:#fff; font-weight:700; }
+
+/* ── ACTIVE PATIENT LIST ── */
+.apt-filter { display:flex; gap:6px; padding:6px 10px; background:#f8f9fa; border-bottom:1px solid #e5e7eb; flex-wrap:wrap; align-items:center; }
+.apt-btn { padding:3px 10px; border:1px solid #dee2e6; background:#fff; border-radius:3px; font-size:10px; cursor:pointer; font-weight:600; }
+.apt-btn.active { background:#004B8E; color:#fff; border-color:#004B8E; }
+
+/* ── CHART BUTTONS ── */
+.btn-graph { background:#004B8E; color:#fff; border:none; padding:3px 9px; border-radius:3px; font-size:10px; cursor:pointer; font-weight:600; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-thumb { background:#c4cdd6; border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="pd-shell">
+
+  <!-- ═══ LEFT ICON NAV ═══ -->
+  <aside class="pd-icons">
+    <div class="pd-icons-logo">
+      <svg width="26" height="26" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="#F68026"/>
+        <circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="3"/>
+        <circle cx="16" cy="16" r="3" fill="#fff"/>
+      </svg>
+    </div>
+    @foreach(var item in new[]{
+      ("/Dashboard",                                                        "ti-home",             "Home"),
+      ("/Patient",                                                          "ti-users",            "Patient\nSelect"),
+      ($"/PatientDashboard/Index/{ptId}",                                   "ti-layout-dashboard", "Patient\nDash"),
+      ($"/Imaging?patientId={ptId}",                                        "ti-eye",              "Image\nViewer"),
+      ($"/Pharmacy/PatientMeds?patientId={ptId}",                           "ti-pill",             "Rx"),
+      ($"/PatientDashboard/Index/{ptId}",                                   "ti-building",         "Admin"),
+      ($"/Diagnostics/PatientResults?patientId={ptId}",                     "ti-files",            "Doc\nCenter"),
+      ($"/Appointment/Create?patientId={ptId}",                             "ti-calendar",         "Office\nForms"),
+      ($"/Billing/Claims?patientId={ptId}",                                 "ti-receipt",          "Orders"),
+      ($"/Exam/SingleScreen?patientId={ptId}&appointmentId={Guid.Empty}",   "ti-scalpel",          "Minor\nProced."),
+    })
+    {
+      <a class="pd-icon-a" href="@item.Item1">
+        <i class="ti @item.Item2"></i>@Html.Raw(item.Item3.Replace("\n","<br>"))
+      </a>
+    }
+  </aside>
+
+  <!-- ═══ MIDDLE INFO PANEL ═══ -->
+  <aside class="pd-info">
+    <div class="pd-info-scroll">
+
+      <!-- Patient Card -->
+      <div class="pd-patient-card">
+        <div class="pd-avatar">@Model.FirstName.FirstOrDefault()@Model.LastName.FirstOrDefault()</div>
+        <div>
+          <div class="pd-patient-name">@Model.FullName</div>
+          <div class="pd-patient-meta">
+            Account # @Model.MRN<br>
+            DOB @Model.DateOfBirth.ToString("MM/dd/yyyy")<br>
+            Tel # @(Model.Phone ?? "—")<br>
+            Primary Ins. @ins<br>
+            PCP —<br>
+            Co-Manage —<br>
+            Pharmacy —
+          </div>
+        </div>
+      </div>
+
+      <!-- Message Center -->
+      <div class="msg-hdr">Message Center</div>
+      @foreach(var m in new[]{
+        ("Internal Messages",          ViewBag.InternalMessages as int? ?? 0,  $"/Portal/Messages?patientId={ptId}", false),
+        ("Direct Messages",            0,                                        $"/Portal/Messages?patientId={ptId}", false),
+        ("Phone Messages",             ViewBag.PhoneMessages as int? ?? 0,      $"/Portal/Messages?patientId={ptId}", false),
+        ("Tasks",                      ViewBag.Tasks as int? ?? 0,              "#tasksModal", true),
+        ("Medication Refills",         ViewBag.MedRefills as int? ?? 0,         $"/Pharmacy/PatientMeds?patientId={ptId}", false),
+        ("Pending Summary Documents",  0,                                        $"/Patient/DocCenter?patientId={ptId}&category=Summary", false),
+        ("Labs To Review",             ViewBag.LabsToReview as int? ?? 0,       $"/Diagnostics/PatientResults?patientId={ptId}", false),
+        ("Tasks",                      51,                                       "#tasksModal", true),
+        ("Scanned Documents",          ViewBag.ScannedDocs as int? ?? 0,        $"/Patient/DocCenter?patientId={ptId}&category=Scanned", false),
+      })
+      {
+        <a class="msg-row" href="@m.Item3" data-bs-toggle="@(m.Item4 ? "modal" : null)">
+          <span>@m.Item1</span>
+          @if(m.Item2 > 0){<span class="msg-badge">@m.Item2</span>}
+        </a>
+      }
+
+      <!-- Tasks modal: stays on this page instead of jumping to the main dashboard -->
+      <div class="modal fade" id="tasksModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h6 class="modal-title"><i class="ti ti-checklist me-1"></i>My Tasks</h6>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="font-size:12px">
+              <div class="text-center text-muted py-4">
+                <i class="ti ti-checklist" style="font-size:36px;opacity:.3;display:block;margin-bottom:8px"></i>
+                Task management is coming soon. Check <a href="/Portal/Messages?patientId=@ptId">Patient Messages</a> or
+                <a href="/Diagnostics/PatientResults?patientId=@ptId">Labs To Review</a> for items needing action on this patient.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary links -->
+      <div class="msg-hdr" style="margin-top:6px">LINKS</div>
+      @foreach(var lnk in new[]{
+        ("Amendment Request",        $"/PatientDashboard/Index/{ptId}"),
+        ("Unsigned Documents",       $"/Exam/SingleScreen?patientId={ptId}&appointmentId={Guid.Empty}"),
+        ("Patient Portal Messages",  $"/Portal/Messages?patientId={ptId}"),
+        ("Immunizations",            "/CDSS/Alerts"),
+      })
+      {
+        <a class="link-row" href="@lnk.Item2">
+          @lnk.Item1 <i class="ti ti-chevron-right" style="font-size:11px"></i>
+        </a>
+      }
+
+    </div><!-- /pd-info-scroll -->
+
+    <!-- ── LOGOUT FOOTER — always at bottom ── -->
+    <div class="pd-logout-bar">
+      <div class="pd-logout-avatar">@(User.Identity!.Name?.Split('@')[0].FirstOrDefault())</div>
+      <div class="pd-logout-info">
+        <div class="u-name">@User.Identity!.Name?.Split('@')[0]</div>
+        <div class="u-role">
+          @(User.IsInRole("SuperAdmin")    ? "Super Admin"       :
+            User.IsInRole("Ophthalmologist")? "Ophthalmologist"   :
+            User.IsInRole("PracticeAdmin") ? "Practice Admin"    :
+            User.IsInRole("Technician")    ? "Technician"        :
+            User.IsInRole("FrontDesk")     ? "Front Desk"        :
+            User.IsInRole("BillingStaff")  ? "Billing Staff"     : "Staff")
+        </div>
+      </div>
+      <form asp-controller="Auth" asp-action="Logout" method="post" style="display:inline;margin:0">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="pd-logout-btn">
+          <i class="ti ti-logout" style="font-size:14px"></i>Logout
+        </button>
+      </form>
+    </div>
+  </aside><!-- /pd-info -->
+
+  <!-- ═══ MAIN CONTENT AREA ═══ -->
+  <div class="pd-main">
+
+    <!-- Topbar -->
+    <div class="pd-topbar">
+      <strong>Name</strong> <span>@Model.FullName</span>
+      <strong>Account #</strong> <span>@Model.MRN</span>
+      <strong>DOB</strong> <span>@Model.DateOfBirth.ToString("MM/dd/yyyy")</span>
+      <strong>Age</strong> <span>@Model.Age</span>
+      <strong>Tel #</strong> <span>@(Model.Phone ?? "—")</span>
+      <strong>Primary Insurance</strong> <span>@ins</span>
+      <div style="margin-left:auto;display:flex;gap:7px">
+        <a href="/Exam/SingleScreen?patientId=@ptId&appointmentId=@Guid.Empty"
+           style="background:#F68026;color:#fff;padding:4px 13px;border-radius:4px;font-size:11px;font-weight:700;text-decoration:none">
+          <i class="ti ti-stethoscope"></i> New Visit
+        </a>
+        <a href="/Patient"
+           style="background:rgba(255,255,255,.2);color:#fff;padding:4px 12px;border-radius:4px;font-size:11px;text-decoration:none">
+          ← Patients
+        </a>
+      </div>
+    </div>
+
+    <!-- Scrollable body -->
+    <div class="pd-body">
+      <div class="pd-grid">
+
+        <!-- Past Exam Documents -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('past-exams')">
+            <h6>Past Exam Documents</h6>
+            <i class="ti ti-chevron-down" style="font-size:13px"></i>
+          </div>
+          <div id="pd-past-exams">
+            <table class="pd-table">
+              <thead><tr><th>Date</th><th>Physician</th></tr></thead>
+              <tbody>
+                @foreach(var n in notes)
+                {
+                  <tr>
+                    <td><a href="/Exam/SingleScreen?patientId=@ptId&appointmentId=@n.AppointmentId" style="color:#004B8E">@n.EncounterDate.ToString("MM-dd-yyyy")</a></td>
+                    <td>@n.Provider?.FullName</td>
+                  </tr>
+                }
+                @if(!notes.Any()){<tr><td colspan="2" style="text-align:center;color:#9ca3af;padding:10px">No past exams</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Longitudinal Chart -->
+        <div class="longi-panel">
+          <div class="longi-hdr">
+            <span>Longitudinal Chart</span>
+            <div style="display:flex;gap:5px">
+              <button class="btn-graph">Graph VA</button>
+              <button class="btn-graph">Graph IOP</button>
+            </div>
+          </div>
+          <table class="longi-table">
+            <thead>
+              <tr>
+                <th style="text-align:left">Item</th>
+                @for(int i=0;i<4;i++){<th>@DateTime.Today.AddMonths(-i*3).ToString("M/d/yy")</th>}
+              </tr>
+            </thead>
+            <tbody>
+              @foreach(var row in new[]{"Procedures","Dilation Exam","Case Photos","OCT","VF","Medications","Cup To Disc","Angle/Gonio"})
+              {
+                <tr>
+                  <td style="text-align:left;font-weight:600;color:#374151">@row</td>
+                  @for(int i=0;i<4;i++){<td>@(i==0?"•":"")</td>}
+                </tr>
+              }
+              <tr>
+                <td class="longi-visit">Visit Date</td>
+                @for(int i=0;i<4;i++){<td class="longi-visit">@DateTime.Today.AddMonths(-i*3).ToString("M/d/yy")</td>}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Family History -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('fam-hx')">
+            <h6>Family History</h6><i class="ti ti-chevron-down" style="font-size:13px"></i>
+          </div>
+          <div id="pd-fam-hx">
+            <table class="pd-table">
+              <thead><tr><th>Relationship</th><th>Condition</th><th>Ophthalmic</th></tr></thead>
+              <tbody>
+                @foreach(var f in Model.FamilyHistories)
+                {
+                  <tr>
+                    <td>@f.Relationship</td>
+                    <td>@f.Condition</td>
+                    <td>@(f.IsOphthalmicCondition?"✓":"")</td>
+                  </tr>
+                }
+                @if(!Model.FamilyHistories.Any()){<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:8px">None on record</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Active Problem List -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('problems')">
+            <h6>Active Problem List</h6><i class="ti ti-chevron-down" style="font-size:13px"></i>
+          </div>
+          <div id="pd-problems">
+            <table class="pd-table">
+              <thead><tr><th>Date</th><th>ICD-10</th><th>Description</th></tr></thead>
+              <tbody>
+                @foreach(var d in Model.ProblemList.Where(p => p.Status=="Active"))
+                {
+                  <tr>
+                    <td>@d.OnsetDate?.ToString("MM/dd/yyyy")</td>
+                    <td style="font-family:monospace;color:#004B8E;font-weight:700">@d.ICD10Code</td>
+                    <td>@d.Description</td>
+                  </tr>
+                }
+                @if(!Model.ProblemList.Any(p=>p.Status=="Active")){<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:8px">No active diagnoses</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Active Ocular Medications -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('meds')">
+            <h6>Active Ocular Medications</h6>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:10px;background:rgba(255,255,255,.2);padding:1px 7px;border-radius:3px">Show Retired ▼</span>
+              <i class="ti ti-chevron-down" style="font-size:13px"></i>
+            </div>
+          </div>
+          <div id="pd-meds">
+            <table class="pd-table">
+              <thead><tr><th>Date</th><th>Medication</th><th>Instructions</th><th>Status</th></tr></thead>
+              <tbody>
+                @foreach(var m in Model.Medications.Where(x=>x.Status=="Active"))
+                {
+                  <tr>
+                    <td>@m.StartDate?.ToString("MM/dd/yyyy")</td>
+                    <td><strong>@m.MedicationName</strong>@if(m.IsOphthalmicDrop){<span style="background:#dbeafe;color:#1e40af;border-radius:3px;padding:0 4px;font-size:9px;margin-left:3px">Drop</span>}</td>
+                    <td>@m.Instructions</td>
+                    <td><span style="background:#dcfce7;color:#166534;border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700">@m.Status</span></td>
+                  </tr>
+                }
+                @if(!Model.Medications.Any(x=>x.Status=="Active")){<tr><td colspan="4" style="text-align:center;color:#9ca3af;padding:8px">No active medications</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Vision History -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('vision')">
+            <h6>Vision</h6><i class="ti ti-chevron-down" style="font-size:13px"></i>
+          </div>
+          <div id="pd-vision">
+            <table class="pd-table">
+              <thead><tr><th>Date</th><th>ccDva OD</th><th>ccDva OS</th></tr></thead>
+              <tbody>
+                @foreach(var n in notes.Take(5))
+                {
+                  <tr>
+                    <td>@n.EncounterDate.ToString("MM-dd-yyyy")</td>
+                    <td>@(n.VADistanceOD ?? "—")</td>
+                    <td>@(n.VADistanceOS ?? "—")</td>
+                  </tr>
+                }
+                @if(!notes.Any()){<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:8px">No vision history</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- IOP History -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('iop')">
+            <h6>IOP</h6><i class="ti ti-chevron-down" style="font-size:13px"></i>
+          </div>
+          <div id="pd-iop">
+            <table class="pd-table">
+              <thead><tr><th>Date</th><th>IOP OD</th><th>IOP OS</th><th>CD OD</th><th>CD OS</th></tr></thead>
+              <tbody>
+                @foreach(var n in notes.Take(5))
+                {
+                  <tr>
+                    <td>@n.EncounterDate.ToString("MM-dd-yyyy")</td>
+                    <td>@(n.IOPRightEye.HasValue ? n.IOPRightEye.ToString() : "—")</td>
+                    <td>@(n.IOPLeftEye.HasValue  ? n.IOPLeftEye.ToString()  : "—")</td>
+                    <td>—</td><td>—</td>
+                  </tr>
+                }
+                @if(!notes.Any()){<tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:8px">No IOP history</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Ocular Procedures -->
+        <div class="pd-panel">
+          <div class="pd-panel-hdr" onclick="togglePd('procs')">
+            <h6>Ocular Procedures</h6><i class="ti ti-chevron-down" style="font-size:13px"></i>
+          </div>
+          <div id="pd-procs">
+            <table class="pd-table">
+              <thead><tr><th>Date</th><th>Procedure</th><th>Eye</th></tr></thead>
+              <tbody>
+                @foreach(var s in Model.SurgicalHistories)
+                {
+                  <tr>
+                    <td>@s.SurgeryDate?.ToString("MM/dd/yyyy")</td>
+                    <td>@s.ProcedureName</td>
+                    <td>@s.Eye</td>
+                  </tr>
+                }
+                @if(!Model.SurgicalHistories.Any()){<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:8px">No procedures on record</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Active Patient List (full width) -->
+        <div class="pd-panel" style="grid-column:span 2">
+          <div class="pd-panel-hdr" onclick="togglePd('apt-list')">
+            <h6>Active Patient List</h6>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span style="font-size:10px;color:rgba(255,255,255,.7)">Provider: All</span>
+              <i class="ti ti-chevron-down" style="font-size:13px"></i>
+            </div>
+          </div>
+          <div id="pd-apt-list">
+            <div class="apt-filter">
+              <span style="font-size:11px;font-weight:600;color:#374151">Filter:</span>
+              <button class="apt-btn active" onclick="filterApt('all',this)">All</button>
+              <button class="apt-btn" onclick="filterApt('am',this)">AM</button>
+              <button class="apt-btn" onclick="filterApt('pm',this)">PM</button>
+            </div>
+            <table class="pd-table">
+              <thead>
+                <tr>
+                  <th>Time</th><th>Patient</th><th>Provider</th><th>Type</th><th>Status</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="aptBody">
+                @{
+                  var todayApts = ViewBag.TodayAppointments as List<EyeCareEHR.Core.Entities.Appointment> ?? new();
+                }
+                @foreach(var a in todayApts)
+                {
+                  <tr>
+                    <td>@a.ScheduledStart.ToString("h:mm tt")</td>
+                    <td>
+                      <a href="/PatientDashboard/Index/@a.PatientId" style="color:#004B8E;font-weight:700">@a.Patient?.FullName</a>
+                      <div style="font-size:10px;color:#6b7280">@a.Patient?.MRN</div>
+                    </td>
+                    <td style="font-size:11px">@a.Provider?.FullName</td>
+                    <td style="font-size:11px">@a.AppointmentType</td>
+                    <td>
+                      <span style="background:@(a.Status=="Completed"?"#dcfce7":a.Status=="InProgress"?"#ffedd5":"#f3f4f6");color:@(a.Status=="Completed"?"#166534":a.Status=="InProgress"?"#c2410c":"#6b7280");border-radius:10px;padding:1px 8px;font-size:10px;font-weight:700">
+                        @a.Status
+                      </span>
+                    </td>
+                    <td>
+                      <a href="/Exam/SingleScreen?patientId=@a.PatientId&appointmentId=@a.Id"
+                         style="background:#004B8E;color:#fff;padding:2px 9px;border-radius:3px;font-size:10px;text-decoration:none;font-weight:600">
+                        Join Visit
+                      </a>
+                    </td>
+                  </tr>
+                }
+                @if(!todayApts.Any())
+                {
+                  <tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:14px">No appointments scheduled for today</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /pd-grid -->
+    </div><!-- /pd-body -->
+  </div><!-- /pd-main -->
+
+</div><!-- /pd-shell -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script>
+function togglePd(id){
+  const el = document.getElementById('pd-'+id);
+  if(el) el.style.display = el.style.display === 'none' ? '' : 'none';
+}
+function filterApt(type, btn){
+  document.querySelectorAll('.apt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // In production this would filter by AM/PM
+}
+</script>
+</body>
+</html>

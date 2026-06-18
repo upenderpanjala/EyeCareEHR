@@ -1,0 +1,138 @@
+@model List<EyeCareEHR.Core.Entities.InventoryItem>
+@{
+    ViewData["Title"] = "Optical Inventory";
+    ViewData["HeaderActions"] = "<button onclick=\"document.getElementById('addItemModal').style.display='flex'\" class='btn btn-ec-primary btn-sm'><i class='ti ti-plus me-1'></i>Add Item</button><a href='/Optical' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Optical</a>";
+    var category = Context.Request.Query["category"].ToString();
+}
+<!-- Category tabs -->
+<div class="ec-card mb-3">
+  <div class="ec-card-body" style="padding:8px 14px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      @foreach(var cat in new[]{"","Frames","ContactLens","Lenses","Pharmaceutical","Supplies"}){
+        <a href="?category=@cat" class="btn btn-sm @(category==cat?"btn-ec-primary":"btn-ec-outline")" style="font-size:11px">
+          @(cat==""?"All":cat)
+        </a>
+      }
+      <span style="margin-left:auto;font-size:11px;color:#6b7280">@Model.Count items &bull; @Model.Count(x=>x.QuantityOnHand<=x.ReorderPoint) need reorder</span>
+    </div>
+  </div>
+</div>
+
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-package"></i>Inventory @(string.IsNullOrEmpty(category)?"— All Categories":"— "+category)</h2>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Name</th><th>SKU</th><th>Category</th><th>Brand</th><th>Cost</th><th>Retail</th><th>On Hand</th><th>Reorder Pt</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var item in Model)
+      {
+        var lowStock = item.QuantityOnHand <= item.ReorderPoint;
+        <tr>
+          <td><div style="font-weight:700;font-size:12px">@item.Name</div></td>
+          <td style="font-size:10px;font-family:monospace;color:#6b7280">@item.SKU</td>
+          <td><span class="ec-badge ec-badge-info" style="font-size:9px">@item.Category</span></td>
+          <td style="font-size:11px">@item.Brand</td>
+          <td style="font-size:11px">$@item.CostPrice.ToString("N2")</td>
+          <td style="font-weight:600">$@item.RetailPrice.ToString("N2")</td>
+          <td>
+            <span style="font-weight:800;font-size:13px;color:@(item.QuantityOnHand==0?"#dc2626":lowStock?"#d97706":"#16a34a")">
+              @item.QuantityOnHand
+            </span>
+          </td>
+          <td style="font-size:11px;color:#6b7280">@item.ReorderPoint</td>
+          <td>
+            @if(!item.IsActive){<span class="ec-badge ec-badge-muted">Inactive</span>}
+            else if(item.QuantityOnHand==0){<span class="ec-badge ec-badge-danger">Out of Stock</span>}
+            else if(lowStock){<span class="ec-badge ec-badge-accent">Low Stock</span>}
+            else{<span class="ec-badge ec-badge-success">In Stock</span>}
+          </td>
+          <td>
+            <div style="display:flex;gap:3px">
+              <button class="btn-view" onclick="adjustStock('@item.Id','@item.Name',@item.QuantityOnHand)">Adjust</button>
+              <form method="post" asp-action="ToggleItem" asp-controller="Optical" asp-route-id="@item.Id" style="margin:0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-delete" style="font-size:10px">@(item.IsActive?"Deactivate":"Activate")</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any()){<tr><td colspan="10" style="text-align:center;padding:40px;color:#9ca3af">No inventory items. Click <strong>Add Item</strong> to get started.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Item Modal -->
+<div id="addItemModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:540px">
+    <div class="ec-modal-header">Add Inventory Item <button class="close" onclick="document.getElementById('addItemModal').style.display='none'">×</button></div>
+    <form asp-action="AddInventoryItem" asp-controller="Optical" method="post">
+      @Html.AntiForgeryToken()
+      <div class="ec-modal-body">
+        <div class="row g-3">
+          <div class="col-12"><label class="fw">Item Name *</label><input name="Name" class="form-control form-control-sm" required></div>
+          <div class="col-6"><label class="fw">SKU</label><input name="SKU" class="form-control form-control-sm"></div>
+          <div class="col-6"><label class="fw">Category *</label>
+            <select name="Category" class="form-select form-select-sm" required>
+              <option value="">— Select —</option>
+              @foreach(var c in new[]{"Frames","ContactLens","Lenses","Pharmaceutical","Supplies"}){<option>@c</option>}
+            </select>
+          </div>
+          <div class="col-6"><label class="fw">Brand</label><input name="Brand" class="form-control form-control-sm"></div>
+          <div class="col-6"><label class="fw">Supplier</label><input name="Supplier" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="fw">Cost Price</label><input name="CostPrice" type="number" step="0.01" class="form-control form-control-sm" value="0"></div>
+          <div class="col-4"><label class="fw">Retail Price</label><input name="RetailPrice" type="number" step="0.01" class="form-control form-control-sm" value="0"></div>
+          <div class="col-4"><label class="fw">Initial Qty</label><input name="QuantityOnHand" type="number" class="form-control form-control-sm" value="0"></div>
+          <div class="col-6"><label class="fw">Reorder Point</label><input name="ReorderPoint" type="number" class="form-control form-control-sm" value="5"></div>
+          <div class="col-6"><label class="fw">Reorder Qty</label><input name="ReorderQuantity" type="number" class="form-control form-control-sm" value="20"></div>
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('addItemModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-plus me-1"></i>Add Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Adjust Stock Modal -->
+<div id="adjustModal" style="display:none" class="ec-modal-backdrop">
+  <div class="ec-modal" style="max-width:360px">
+    <div class="ec-modal-header">Adjust Stock <button class="close" onclick="document.getElementById('adjustModal').style.display='none'">×</button></div>
+    <form asp-action="AdjustStock" asp-controller="Optical" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" id="adjItemId" name="ItemId">
+      <div class="ec-modal-body">
+        <div id="adjItemName" style="font-weight:700;font-size:13px;color:#004B8E;margin-bottom:12px"></div>
+        <div class="row g-3">
+          <div class="col-6"><label class="fw">Current Qty</label><input id="adjCurrent" class="form-control form-control-sm" readonly style="background:#f8f9fa"></div>
+          <div class="col-6"><label class="fw">New Qty *</label><input name="NewQuantity" id="adjNew" type="number" class="form-control form-control-sm" required min="0"></div>
+          <div class="col-12"><label class="fw">Reason</label>
+            <select name="Reason" class="form-select form-select-sm">
+              <option>Received shipment</option><option>Dispensed to patient</option><option>Damaged/expired</option><option>Returned to supplier</option><option>Manual correction</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="ec-modal-footer">
+        <button type="button" class="btn btn-ec-outline btn-sm" onclick="document.getElementById('adjustModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-device-floppy me-1"></i>Update Stock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+function adjustStock(id, name, current){
+  document.getElementById('adjItemId').value  = id;
+  document.getElementById('adjItemName').textContent = name;
+  document.getElementById('adjCurrent').value = current;
+  document.getElementById('adjNew').value     = current;
+  document.getElementById('adjustModal').style.display = 'flex';
+}
+</script>
+}

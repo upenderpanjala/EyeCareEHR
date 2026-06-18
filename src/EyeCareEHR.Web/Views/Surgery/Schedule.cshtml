@@ -1,0 +1,72 @@
+@model EyeCareEHR.Core.Entities.SurgicalCase
+@{ ViewData["Title"] = "Schedule Surgery"; 
+    ViewData["HeaderActions"] = "<a href=\'/Surgery\' class=\'btn btn-ec-outline btn-sm\'><i class=\'ti ti-arrow-left me-1\'></i>Back to Schedule</a>";
+}
+<div class="ec-card" style="max-width:800px">
+  <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-scalpel"></i>Schedule Surgical Case</h2></div>
+  <div class="ec-card-body">
+    <form asp-action="Schedule" method="post">
+      @Html.AntiForgeryToken()
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold">Patient *</label>
+          <input type="hidden" asp-for="PatientId" id="surgPatientId"/>
+          <div style="position:relative">
+            <input type="text" id="surgPatSearch" class="form-control form-control-sm" 
+                   placeholder="Type patient name or MRN..." autocomplete="off" required
+                   oninput="searchPt('surgPatSearch','surgPatDrop','surgPatientId','surgPtCard')">
+            <div id="surgPatDrop" style="position:absolute;left:0;right:0;top:100%;z-index:999;background:#fff;border:1px solid #dee2e6;border-top:none;border-radius:0 0 5px 5px;max-height:200px;overflow-y:auto;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+          </div>
+          <div id="surgPtCard" style="display:none;margin-top:4px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;padding:5px 10px;font-size:11px;color:#004B8E;font-weight:600"></div>
+        </div>
+        <div class="col-md-6"><label class="form-label fw-bold">Procedure *</label><select asp-for="ProcedureName" class="form-select form-select-sm"><option>Phacoemulsification (Cataract)</option><option>LASIK</option><option>PRK</option><option>Trabeculectomy</option><option>Intravitreal Injection</option><option>Vitrectomy</option><option>Strabismus Repair</option></select></div>
+        <div class="col-md-4"><label class="form-label fw-bold">CPT Code</label><input asp-for="CPTCode" class="form-control form-control-sm" placeholder="66984"></div>
+        <div class="col-md-4"><label class="form-label fw-bold">ICD-10</label><input asp-for="ICD10Code" class="form-control form-control-sm" placeholder="H25.11"></div>
+        <div class="col-md-4"><label class="form-label fw-bold">Eye</label><select asp-for="LateralityEye" class="form-select form-select-sm"><option>OD</option><option>OS</option><option>OU</option></select></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Date/Time *</label><input asp-for="ScheduledDate" type="datetime-local" class="form-control form-control-sm" required></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Operating Room</label>
+          <select asp-for="OperatingRoomId" class="form-select form-select-sm">
+            @foreach(var r in ViewBag.Rooms as List<EyeCareEHR.Core.Entities.OperatingRoom>??new()){<option value="@r.Id">@r.Name (@r.RoomType)</option>}
+          </select></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Surgeon *</label>
+          <select asp-for="SurgeonId" class="form-select form-select-sm">
+            @foreach(var p in ViewBag.Providers as List<EyeCareEHR.Core.Entities.ApplicationUser>??new()){<option value="@p.Id">@p.FullName</option>}
+          </select></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Anesthesia Type</label><select asp-for="AnesthesiaType" class="form-select form-select-sm"><option>Topical</option><option>Local</option><option>General</option><option>MAC</option></select></div>
+        <div class="col-12"><label class="form-label fw-bold">Pre-Op Diagnosis</label><textarea asp-for="PreOpDiagnosis" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="col-12 d-flex gap-2">
+          <button type="submit" class="btn btn-ec-primary">Schedule Case</button>
+          <a href="/Surgery" class="btn btn-ec-outline">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+async function searchPt(searchId, dropId, hiddenId, cardId){
+  const q=document.getElementById(searchId).value;
+  const drop=document.getElementById(dropId);
+  if(q.length<2){drop.style.display='none';return;}
+  const r=await fetch('/Patient/Search?q='+encodeURIComponent(q));
+  const data=await r.json();
+  drop.innerHTML=data.map(p=>`<div onmousedown="selectPt('${p.id}','${p.fullName}','${p.mRN}','${searchId}','${dropId}','${hiddenId}','${cardId}')" style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''"><strong style='color:#004B8E'>${p.fullName}</strong> <span style='color:#6b7280'>${p.mRN}</span> <span style='color:#9ca3af;font-size:10px'>${p.dOB||''}</span></div>`).join('');
+  drop.style.display=data.length?'block':'none';
+}
+function selectPt(id,name,mrn,searchId,dropId,hiddenId,cardId){
+  document.getElementById(hiddenId).value=id;
+  document.getElementById(searchId).value=name+' ('+mrn+')';
+  document.getElementById(dropId).style.display='none';
+  const card=document.getElementById(cardId);
+  card.innerHTML='<i class="ti ti-circle-check" style="color:#16a34a"></i> Patient: '+name+' — '+mrn;
+  card.style.display='block';
+}
+document.addEventListener('click',e=>{
+  ['surgPatDrop','telemPatDrop'].forEach(id=>{
+    if(!e.target.closest('#'+id.replace('Drop','Search'))&&!e.target.closest('#'+id))
+      document.getElementById(id)&&(document.getElementById(id).style.display='none');
+  });
+});
+</script>
+}

@@ -1,0 +1,81 @@
+@model EyeCareEHR.Web.Controllers.ARAgingVm
+@{
+    ViewData["Title"] = "A/R Aging Report";
+    ViewData["HeaderActions"] = "<a href='/Billing/Claims' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Claims</a>";
+}
+<!-- Summary buckets -->
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px">
+  @{
+    var buckets = new[]{
+      ("Current (0-30)",  Model.Current,  "#16a34a"),
+      ("31-60 Days",      Model.Days30,   "#F68026"),
+      ("61-90 Days",      Model.Days60,   "#d97706"),
+      ("91-120 Days",     Model.Days90,   "#dc2626"),
+      ("120+ Days",       Model.Over120,  "#7f1d1d"),
+      ("TOTAL",           Model.Total,    "#004B8E"),
+    };
+  }
+  @foreach(var b in buckets)
+  {
+    <div class="ec-kpi text-center py-3" style="border-top:3px solid @b.Item3">
+      <div style="font-size:18px;font-weight:800;color:@b.Item3">$@b.Item2.ToString("N0")</div>
+      <div style="font-size:10px;color:#6b7280;margin-top:3px">@b.Item1</div>
+    </div>
+  }
+</div>
+
+<!-- Visual bar -->
+@if(Model.Total > 0)
+{
+  <div class="ec-card mb-3">
+    <div class="ec-card-body" style="padding:14px">
+      <div style="font-size:11px;font-weight:700;margin-bottom:8px">A/R Distribution</div>
+      <div style="height:24px;border-radius:6px;overflow:hidden;display:flex">
+        @{ var vals = new[]{(Model.Current,"#16a34a"),(Model.Days30,"#F68026"),(Model.Days60,"#d97706"),(Model.Days90,"#dc2626"),(Model.Over120,"#7f1d1d")}; }
+        @foreach(var v in vals.Where(x=>x.Item1>0))
+        {
+          <div style="flex:@((double)v.Item1/Math.Max((double)Model.Total,1)*100);background:@v.Item2;min-width:2px" title="$@v.Item1.ToString("N0")"></div>
+        }
+      </div>
+      <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+        @foreach(var (lbl,val,col) in new[]{("0-30",(decimal)Model.Current,"#16a34a"),("31-60",(decimal)Model.Days30,"#F68026"),("61-90",(decimal)Model.Days60,"#d97706"),("91-120",(decimal)Model.Days90,"#dc2626"),("120+",(decimal)Model.Over120,"#7f1d1d")})
+        {
+          <div style="display:flex;align-items:center;gap:5px;font-size:10px">
+            <span style="width:10px;height:10px;background:@col;border-radius:2px;display:inline-block"></span>@lbl: $@val.ToString("N0")
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Claims table -->
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-receipt-2"></i>Outstanding Claims</h2>
+    <span style="font-size:11px;color:rgba(255,255,255,.7)">@Model.Claims.Count open claims</span>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Claim #</th><th>Patient</th><th>Date of Service</th><th>Charged</th><th>Insurance Pd</th><th>Balance</th><th>Age</th><th>Actions</th></tr></thead>
+      <tbody>
+      @foreach(var c in Model.Claims.OrderByDescending(x=>x.Balance))
+      {
+        var age = (DateTime.Today - c.ServiceDate).Days;
+        var ageCol = age>120?"#dc2626":age>90?"#d97706":age>30?"#F68026":"#16a34a";
+        <tr>
+          <td><a href="/Billing/ClaimDetail/@c.Id" style="color:#004B8E;font-weight:700">@c.ClaimNumber</a></td>
+          <td style="font-size:11px">@c.Encounter?.Patient?.FullName</td>
+          <td style="font-size:11px">@c.ServiceDate.ToString("MM/dd/yyyy")</td>
+          <td style="font-weight:600">$@c.TotalCharges.ToString("N2")</td>
+          <td>$@c.InsurancePayment.ToString("N2")</td>
+          <td style="font-weight:800;color:@ageCol">$@c.Balance.ToString("N2")</td>
+          <td><span style="color:@ageCol;font-weight:700;font-size:12px">@age days</span></td>
+          <td><a href="/Billing/ClaimDetail/@c.Id" class="btn-view">View</a></td>
+        </tr>
+      }
+      @if(!Model.Claims.Any()){<tr><td colspan="8" style="text-align:center;padding:40px;color:#9ca3af">No outstanding claims. All accounts are current!</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>

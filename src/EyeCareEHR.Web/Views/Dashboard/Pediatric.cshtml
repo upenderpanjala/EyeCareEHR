@@ -1,0 +1,29 @@
+@model EyeCareEHR.Web.Controllers.PediatricDashVm
+@{ ViewData["Title"] = "Pediatric Eye Care Dashboard"; }
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #004B8E"><div style="font-size:26px;font-weight:800;color:#004B8E">@Model.TodaysPediatricVisits</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Today's Children</div></div>
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #dc2626"><div style="font-size:26px;font-weight:800;color:#dc2626">@Model.ActiveAmblyopiaPatients</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Active Amblyopia</div></div>
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #F68026"><div style="font-size:26px;font-weight:800;color:#F68026">@Model.ActiveStrabismusPatients</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Strabismus Patients</div></div>
+  <div class="ec-kpi text-center py-3" style="border-top:3px solid #0284c7"><div style="font-size:26px;font-weight:800;color:#0284c7">@Model.SchoolFormsNeeded</div><div style="font-size:11px;color:#6b7280;margin-top:3px">School Forms Due</div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-3">
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-eye"></i>Pediatric Actions</h2></div>
+    <div class="ec-card-body d-flex flex-column gap-2" style="padding:12px">
+      <a href="/PatientVisit" class="btn btn-ec-primary btn-sm"><i class="ti ti-stethoscope me-1"></i>Start Visit</a>
+      <a href="/Appointment/Create" class="btn btn-ec-outline btn-sm"><i class="ti ti-calendar-plus me-1"></i>Schedule Appt</a>
+      <a href="/Patient/Create" class="btn btn-ec-outline btn-sm"><i class="ti ti-user-plus me-1"></i>New Patient</a>
+      <a href="/Exam/Comprehensive" class="btn btn-ec-outline btn-sm"><i class="ti ti-clipboard me-1"></i>Comprehensive Exam</a>
+      <a href="/Patient" class="btn btn-ec-outline btn-sm"><i class="ti ti-users me-1"></i>Patient Search</a>
+    </div></div>
+  </div>
+  <div class="col-md-9">
+    <div class="ec-card"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-calendar"></i>Today's Schedule</h2><a href="/Appointment/Calendar" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff">Full Calendar</a></div>
+    <div class="ec-card-body p-0">
+      <div class="text-center text-muted py-5" style="font-size:12px">
+        <i class="ti ti-calendar" style="font-size:40px;opacity:.3;display:block;margin-bottom:8px"></i>
+        Go to <a href="/PatientVisit" style="color:#004B8E;font-weight:700">Patient Visit</a> to see today's schedule and start an exam.
+      </div>
+    </div></div>
+  </div>
+</div>

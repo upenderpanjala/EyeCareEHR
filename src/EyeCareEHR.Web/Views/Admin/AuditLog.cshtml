@@ -1,0 +1,76 @@
+@model List<EyeCareEHR.Core.Entities.AuditLog>
+@{
+    ViewData["Title"] = "HIPAA Audit Log";
+    ViewData["HeaderActions"] = "<a href='/Admin' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back to Admin</a>";
+    var module = Context.Request.Query["module"].ToString();
+    var from   = Context.Request.Query["from"].ToString();
+    var to     = Context.Request.Query["to"].ToString();
+}
+<!-- Filters -->
+<div class="ec-card mb-3">
+  <div class="ec-card-body" style="padding:10px 16px">
+    <form method="get" class="d-flex gap-3 align-items-end flex-wrap">
+      <div><label style="font-size:10px;font-weight:700;display:block;margin-bottom:2px">MODULE</label>
+        <select name="module" class="form-select form-select-sm" style="min-width:150px" data-val="@module">
+          <option value="">All Modules</option>
+          @foreach(var m in new[]{"Auth","PatientManagement","ClinicalExam","Billing","Pharmacy","Imaging","Admin"}){
+            <option value="@m">@m</option>
+          }
+        </select>
+      </div>
+      <div><label style="font-size:10px;font-weight:700;display:block;margin-bottom:2px">FROM DATE</label>
+        <input type="date" name="from" class="form-control form-control-sm" value="@from">
+      </div>
+      <div><label style="font-size:10px;font-weight:700;display:block;margin-bottom:2px">TO DATE</label>
+        <input type="date" name="to" class="form-control form-control-sm" value="@to">
+      </div>
+      <button type="submit" class="btn btn-ec-primary btn-sm"><i class="ti ti-search me-1"></i>Filter</button>
+      <a href="/Admin/AuditLog" class="btn btn-ec-outline btn-sm">Clear</a>
+      <span style="margin-left:auto;font-size:11px;color:#6b7280">@Model.Count records</span>
+    </form>
+  </div>
+</div>
+
+<div class="ec-card">
+  <div class="ec-card-header">
+    <h2 class="ec-card-title"><i class="ti ti-shield-check"></i>HIPAA Audit Trail</h2>
+    <span style="font-size:10px;color:rgba(255,255,255,.7)">All PHI access is logged per HIPAA §164.312(b)</span>
+  </div>
+  <div class="ec-card-body p-0">
+    <table class="ec-table">
+      <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>Module</th><th>IP Address</th><th>Result</th></tr></thead>
+      <tbody>
+      @foreach(var log in Model)
+      {
+        <tr>
+          <td style="white-space:nowrap;font-size:11px">@log.Timestamp.ToString("MM/dd/yyyy HH:mm:ss")</td>
+          <td><div style="font-weight:600;font-size:11px">@(log.UserName ?? log.UserId)</div></td>
+          <td>
+            @{var actionColor = log.Action switch {"Login"=>"#0284c7","SignNote"=>"#7c3aed","ViewPatient"=>"#004B8E","CreateClaim"=>"#F68026","DeleteDocument"=>"#dc2626",_=>"#374151"};}
+            <span style="color:@actionColor;font-weight:600;font-size:11px">@log.Action</span>
+          </td>
+          <td style="font-size:10px;color:#6b7280">@log.EntityType @(string.IsNullOrEmpty(log.EntityId)?"":$"({log.EntityId.Substring(0,Math.Min(8,log.EntityId.Length))}...)")</td>
+          <td><span class="ec-badge ec-badge-info" style="font-size:9px">@log.Module</span></td>
+          <td style="font-size:11px;font-family:monospace">@log.IpAddress</td>
+          <td>
+            <span class="ec-badge @(log.Severity=="Error"||log.IsSuspicious?"ec-badge-danger":"ec-badge-success")">
+              @(log.Severity=="Error"||log.IsSuspicious?"✗ Failed":"✓ Success")
+            </span>
+          </td>
+        </tr>
+      }
+      @if(!Model.Any()){<tr><td colspan="7" style="text-align:center;padding:40px;color:#9ca3af"><i class="ti ti-shield-check" style="font-size:36px;opacity:.3;display:block;margin-bottom:8px"></i>No audit log entries match the current filter.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var sel = document.querySelector('select[name="module"]');
+  var val = sel.getAttribute('data-val');
+  if(val) sel.value = val;
+});
+</script>
+}

@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Optical POS";
+    ViewData["HeaderActions"] = "<a href='/Optical/Inventory' class='btn btn-ec-outline btn-sm'><i class='ti ti-package me-1'></i>Inventory</a><a href='/Dashboard' class='btn btn-ec-outline btn-sm'><i class='ti ti-arrow-left me-1'></i>Back</a>";
+    var lowStock = ViewBag.LowStock as List<EyeCareEHR.Core.Entities.InventoryItem> ?? new();
+}
+
+@if(lowStock.Any()){
+<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:12px;display:flex;align-items:center;gap:10px">
+  <i class="ti ti-alert-triangle" style="color:#d97706;font-size:18px"></i>
+  <span><strong>Low Stock:</strong> @lowStock.Count item(s) need reordering.
+  <a href="/Optical/Inventory" style="color:#004B8E;font-weight:700">View Inventory →</a></span>
+</div>
+}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="ec-card" style="height:100%">
+      <div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-user-search"></i>New Optical Order</h2></div>
+      <div class="ec-card-body">
+        <p style="font-size:12px;color:#6b7280;margin-bottom:12px">Search for a patient to create a glasses or contact lens order.</p>
+        <div style="position:relative;margin-bottom:14px">
+          <div class="input-group">
+            <span class="input-group-text" style="background:#f8fafc"><i class="ti ti-search"></i></span>
+            <input type="text" class="form-control" id="optSearch" placeholder="Patient name or MRN..." autocomplete="off">
+          </div>
+          <div id="optDrop" style="position:absolute;left:0;right:0;top:100%;z-index:999;background:#fff;border:1px solid #dee2e6;border-top:none;border-radius:0 0 6px 6px;max-height:220px;overflow-y:auto;display:none;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+        </div>
+        <div id="selectedPt" style="display:none;padding:8px 12px;background:#eff6ff;border-radius:6px;margin-bottom:12px;font-size:12px;font-weight:600;color:#1e40af"></div>
+        <div class="d-grid gap-2">
+          <button onclick="startOrder('Glasses')" class="btn btn-ec-primary"><i class="ti ti-eyeglass me-2"></i>Glasses / Frame Order</button>
+          <button onclick="startOrder('ContactLens')" class="btn btn-ec-accent"><i class="ti ti-circle me-2"></i>Contact Lens Order</button>
+          <button onclick="startOrder('Sunglasses')" class="btn btn-ec-outline"><i class="ti ti-sun me-2"></i>Sunglasses Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="ec-card" style="height:100%">
+      <div class="ec-card-header">
+        <h2 class="ec-card-title"><i class="ti ti-package"></i>Inventory Search</h2>
+        <a href="/Optical/Inventory" class="btn btn-ec-outline btn-sm" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff">Full Inventory</a>
+      </div>
+      <div class="ec-card-body">
+        <div class="input-group mb-3">
+          <span class="input-group-text" style="background:#f8fafc"><i class="ti ti-search"></i></span>
+          <input type="text" class="form-control" id="invSearch" placeholder="SKU, name, brand...">
+          <button class="btn btn-ec-primary" onclick="searchInv()">Search</button>
+        </div>
+        <div id="invResults" style="font-size:12px;min-height:80px"></div>
+        <div class="mt-3 d-flex gap-2">
+          <a href="/Optical/Inventory" class="btn btn-ec-outline btn-sm w-100"><i class="ti ti-list me-1"></i>View All Items</a>
+          <a href="/Optical/NewOrder" class="btn btn-ec-primary btn-sm w-100"><i class="ti ti-plus me-1"></i>New Order</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+let selPatId='';
+const optS=document.getElementById('optSearch');
+const optD=document.getElementById('optDrop');
+optS.addEventListener('input',async function(){
+  if(this.value.length<2){optD.style.display='none';return;}
+  const r=await fetch('/Patient/Search?q='+encodeURIComponent(this.value));
+  const data=await r.json();
+  optD.innerHTML=data.map(p=>`<div onclick="selPt('${p.id}','${p.fullName}','${p.mRN}')" style="padding:9px 13px;cursor:pointer;border-bottom:1px solid #f3f4f6;font-size:12px" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background=''"><strong style="color:#004B8E">${p.fullName}</strong> <span style="color:#6b7280">${p.mRN}</span></div>`).join('');
+  optD.style.display=data.length?'block':'none';
+});
+function selPt(id,name,mrn){selPatId=id;optS.value=name+' ('+mrn+')';optD.style.display='none';const sp=document.getElementById('selectedPt');sp.textContent='✓ Patient selected: '+name;sp.style.display='block';}
+function startOrder(type){if(!selPatId){alert('Please select a patient first.');return;}window.location.href='/Optical/NewOrder?patientId='+selPatId+'&orderType='+type;}
+async function searchInv(){
+  const q=document.getElementById('invSearch').value;if(!q)return;
+  const r=await fetch('/Optical/SearchInventory?q='+encodeURIComponent(q));
+  const data=await r.json();
+  const d=document.getElementById('invResults');
+  if(!data.length){d.innerHTML='<p style="color:#6b7280">No items found.</p>';return;}
+  d.innerHTML='<table class="ec-table"><thead><tr><th>Name</th><th>SKU</th><th>Retail</th><th>Stock</th></tr></thead><tbody>'+data.slice(0,6).map(i=>`<tr><td>${i.name}</td><td style="font-family:monospace;font-size:10px">${i.sKU||'—'}</td><td>$${(i.retailPrice||0).toFixed(2)}</td><td style="color:${(i.quantityOnHand||0)<=(i.reorderPoint||5)?'#dc2626':'#16a34a'};font-weight:700">${i.quantityOnHand||0}</td></tr>`).join('')+'</tbody></table>';
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#optSearch'))optD.style.display='none';});
+</script>
+}

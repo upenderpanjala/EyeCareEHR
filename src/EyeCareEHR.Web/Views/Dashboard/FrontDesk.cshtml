@@ -1,0 +1,29 @@
+@model EyeCareEHR.Web.Controllers.FrontDeskDashVm
+@{ ViewData["Title"] = "Front Desk"; }
+<div class="ec-kpi-grid">
+  <div class="ec-kpi"><div class="ec-kpi-icon"><i class="ti ti-calendar-check"></i></div><div class="ec-kpi-value">@Model.Scheduled</div><div class="ec-kpi-label">Scheduled</div></div>
+  <div class="ec-kpi kpi-success"><div class="ec-kpi-icon"><i class="ti ti-user-check"></i></div><div class="ec-kpi-value">@Model.CheckedIn</div><div class="ec-kpi-label">Checked In</div></div>
+  <div class="ec-kpi kpi-accent"><div class="ec-kpi-icon"><i class="ti ti-check"></i></div><div class="ec-kpi-value">@Model.Completed</div><div class="ec-kpi-label">Completed</div></div>
+  <div class="ec-kpi kpi-danger"><div class="ec-kpi-icon"><i class="ti ti-user-off"></i></div><div class="ec-kpi-value">@Model.NoShows</div><div class="ec-kpi-label">No Shows</div></div>
+</div>
+<div class="ec-card mt-3"><div class="ec-card-header"><h2 class="ec-card-title"><i class="ti ti-calendar"></i>Today's Schedule</h2><a href="/Appointment/Calendar" class="btn btn-ec-outline btn-sm">Full Calendar</a></div>
+<div class="ec-card-body p-0"><table class="ec-table"><thead><tr><th>Time</th><th>Patient</th><th>Type</th><th>Provider</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+@foreach(var a in Model.TodaysSchedule)
+{
+  <tr>
+    <td><strong>@a.ScheduledStart.ToString("h:mm tt")</strong></td>
+    <td><a href="/PatientDashboard/Index/@a.PatientId">@a.Patient?.FullName</a><div style="font-size:11px;color:#6b7280">@a.Patient?.MRN</div></td>
+    <td>@a.AppointmentType</td>
+    <td>@a.Provider?.FullName</td>
+    <td><span class="ec-badge @(a.Status=="Completed"?"ec-badge-success":a.Status=="Arrived"?"ec-badge-accent":"ec-badge-muted")">@a.Status</span></td>
+    <td><button class="btn btn-ec-outline btn-sm" onclick="updateStatus('@a.Id','Arrived')">Check In</button></td>
+  </tr>
+}
+@if(!Model.TodaysSchedule.Any()){<tr><td colspan="6" class="text-center text-muted py-4">No appointments today</td></tr>}
+</tbody></table></div></div>
+<script>
+async function updateStatus(id,status){
+  await fetch('/Appointment/UpdateStatus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});
+  location.reload();
+}
+</script>
